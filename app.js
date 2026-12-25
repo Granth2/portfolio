@@ -31,10 +31,12 @@
 
   const heroStage = document.getElementById('hero-stage');
   const heroMediaWrap = document.getElementById('hero-media-wrap');
+  const heroSceneBox = document.getElementById('hero-scene-box');
   const heroPhoto = document.getElementById('hero-photo');
   const heroSunBloom = document.getElementById('hero-sun-bloom');
   const heroSkyFlash = document.getElementById('hero-sky-flash');
   const heroVignette = document.getElementById('hero-vignette');
+  const bagFocusReticle = document.getElementById('bag-focus-reticle');
   const sunCanvas = document.getElementById('sun-canvas');
   const sCtx = sunCanvas.getContext('2d', { alpha: true });
   const beamFlash = document.getElementById('beam-flash');
@@ -358,37 +360,46 @@
   }
 
   // ==========================================================================
-  // EXACT OBJECT-COVER PROJECTION MATH (keeps hotspots pixel-locked!)
+  // RESPONSIVE IMAGE-BOX FRAMING (cover on wide screens, contain on narrow/portrait)
+  // Hotspots live inside .hero-scene-box in native % so they NEVER drift!
   // ==========================================================================
-  function getCoverMetrics() {
-    const posX = vw / vh <= 0.75 ? 0.33 : OBJ_POS_X;
-    const scale = Math.max(vw / HERO_NAT_W, vh / HERO_NAT_H);
+  function getSceneMetrics() {
+    const aspect = vw / Math.max(1, vh);
+    const natAspect = HERO_NAT_W / HERO_NAT_H; // 1.596
+    // Use full-bleed cover on desktop/wide (18% 65% keeps entire figure on left, head + sneakers visible!)
+    // Switch cleanly to contain on tablets/narrow laptops/mobile so 100% of the pose stays visible!
+    const useCover = aspect >= 1.38;
+    const scale = useCover
+      ? Math.max(vw / HERO_NAT_W, vh / HERO_NAT_H)
+      : Math.min(vw / HERO_NAT_W, vh / HERO_NAT_H);
+
+    // Slight gentle overscale in cover mode only for seamless parallax bleed
     const drawW = HERO_NAT_W * scale;
     const drawH = HERO_NAT_H * scale;
+    const posX = useCover ? 0.18 : 0.5;
+    const posY = useCover ? 0.65 : 0.48;
     const offX = (vw - drawW) * posX;
-    const offY = (vh - drawH) * OBJ_POS_Y;
-    return { scale, drawW, drawH, offX, offY };
+    const offY = (vh - drawH) * posY;
+    return { useCover, scale, drawW, drawH, offX, offY };
   }
 
   function layoutHotspots() {
-    const m = getCoverMetrics();
-    const mapBox = (el, def) => {
-      const cx = m.offX + def.nx * m.drawW;
-      const cy = m.offY + def.ny * m.drawH;
-      const w = Math.max(58, def.wFrac * m.drawW);
-      const h = Math.max(58, def.hFrac * m.drawH);
-      el.style.left = `${cx.toFixed(1)}px`;
-      el.style.top = `${cy.toFixed(1)}px`;
-      el.style.width = `${w.toFixed(1)}px`;
-      el.style.height = `${h.toFixed(1)}px`;
-      return { x: cx, y: cy, w, h };
+    const m = getSceneMetrics();
+    heroSceneBox.style.left = `${m.offX.toFixed(1)}px`;
+    heroSceneBox.style.top = `${m.offY.toFixed(1)}px`;
+    heroSceneBox.style.width = `${m.drawW.toFixed(1)}px`;
+    heroSceneBox.style.height = `${m.drawH.toFixed(1)}px`;
+
+    // Track exact resting viewport coords of Sun & Backpack for canvas FX and pan-to-center zoom
+    sunPoint = {
+      x: m.offX + HOTSPOTS_NORM.sun.nx * m.drawW,
+      y: m.offY + HOTSPOTS_NORM.sun.ny * m.drawH,
     };
-
-    sunPoint = mapBox(hsSun, HOTSPOTS_NORM.sun);
-    mapBox(hsHead, HOTSPOTS_NORM.head);
-    bagPoint = mapBox(hsBag, HOTSPOTS_NORM.bag);
-
-    heroMediaWrap.style.transformOrigin = `${bagPoint.x.toFixed(1)}px ${bagPoint.y.toFixed(1)}px`;
+    bagPoint = {
+      x: m.offX + HOTSPOTS_NORM.bag.nx * m.drawW,
+      y: m.offY + HOTSPOTS_NORM.bag.ny * m.drawH,
+    };
+    heroMediaWrap.style.transformOrigin = '0 0';
   }
 
   function initAtmosphere() {
@@ -537,7 +548,7 @@
 
   function renderSunCanvas(now) {
     sCtx.clearRect(0, 0, vw, vh);
-    if (bagProgress > 0.92) return;
+    if (bagProgress > 0.62) return;
 
     const effectiveCharge = Math.min(1, Math.max(sunCharge, digestCharge * 0.65));
     const targetCharge = sunHover ? 1 : digestCharge * 0.62;
@@ -558,9 +569,10 @@
       const bloomOp = 0.48 + pulse * 0.14 + sunProximity * 0.28 + sunCharge * 0.26 + mistFlash * 0.3;
       heroSunBloom.style.opacity = Math.min(1, bloomOp).toFixed(3);
     }
-    if (heroPhoto && bagProgress < 0.38) {
+    if (heroPhoto) {
       const warmSepia = (sunProximity * 0.12 + sunCharge * 0.08 + mistFlash * 0.12).toFixed(3);
-      const bright = (1 + sunProximity * 0.05 + mistFlash * 0.09).toFixed(3);
+      const zoomDim = Math.max(0, Math.min(1, (bagProgress - 0.35) / 0.35)) * 0.28;
+      const bright = Math.max(0.68, 1 + sunProximity * 0.05 + mistFlash * 0.09 - zoomDim).toFixed(3);
       const darkBase = isDark ? 'grayscale(0.85) contrast(1.22) ' : '';
       heroPhoto.style.filter = `${darkBase}sepia(${warmSepia}) saturate(${(1 + sunProximity * 0.16).toFixed(2)}) brightness(${bright})`;
     }
@@ -935,18 +947,20 @@
     const sy = shakeAmp > 0.2 ? (Math.random() - 0.5) * shakeAmp : 0;
     shakeAmp *= 0.85;
 
-    // PHASE 1: 0% – 35% ("Digest & Charge")
+    // PHASE 1: 0% – 35% ("Digest")
     digestCharge = Math.max(0, Math.min(1, p / 0.35));
     const digestPct = Math.round(digestCharge * 100);
     digestFill.style.width = `${digestPct}%`;
     digestLabel.textContent = p < 0.35
       ? `DIGESTING... ${String(digestPct).padStart(2, '0')}%`
-      : p < 0.75
-        ? 'LOCKING ON // KIT_BAG'
-        : 'UNZIPPING...';
-    digestBarWrap.style.opacity = p < 0.82 ? '1' : Math.max(0, (1 - p) / 0.18).toFixed(2);
+      : p < 0.7
+        ? 'FOCUSING // KIT_BAG'
+        : p < 0.84
+          ? 'KIT_BAG // LOCKED'
+          : 'UNZIPPING...';
+    digestBarWrap.style.opacity = p < 0.86 ? '1' : Math.max(0, (1 - p) / 0.14).toFixed(2);
     if (scrollHintEl) {
-      scrollHintEl.textContent = p < 0.32 ? 'SCROLL ↓ TO DIGEST' : p < 0.7 ? 'SCROLL ↓ TO ZOOM' : 'UNPACKING...';
+      scrollHintEl.textContent = p < 0.32 ? 'SCROLL ↓ TO DIGEST' : p < 0.68 ? 'FOCUSING ON BAG...' : p < 0.84 ? 'SCROLL ↓ TO UNPACK' : 'UNPACKING...';
     }
 
     // Intensify backpack dotted reticle pulse as viewer digests
@@ -963,43 +977,56 @@
     parallax.x += (targetPx - parallax.x) * 0.06;
     parallax.y += (targetPy - parallax.y) * 0.06;
 
-    const breathTarget = prefersReduced ? 1 : 1 + 0.015 * (1 - Math.cos(performance.now() * 0.00052));
+    const breathTarget = prefersReduced ? 1 : 1 + 0.012 * (1 - Math.cos(performance.now() * 0.00052));
     breathScale += (breathTarget - breathScale) * 0.08;
 
-    // PHASE 2: 35% – 75% ("Zoom to Bag") — hero stays locked at breathing 1x through 0–35%!
-    const zoomRaw = Math.max(0, Math.min(1, (p - 0.35) / 0.4));
+    // PHASE 2: 35% – 70% ("Zoom & Focus on Bag") — PAN + ZOOM so the grey backpack lands DEAD CENTER!
+    const zoomRaw = Math.max(0, Math.min(1, (p - 0.35) / 0.35));
     const zoomEase = zoomRaw < 0.5
       ? 2 * zoomRaw * zoomRaw
       : 1 - Math.pow(-2 * zoomRaw + 2, 2) / 2;
-    const zoom = breathScale * (1 + zoomEase * 2.0);
+
+    const targetBagScale = vw < 760 ? 3.2 : 2.65;
+    const zoom = (1 - zoomEase) * breathScale + zoomEase * targetBagScale;
     const pScaleFade = Math.max(0, 1 - zoomEase);
-    const fx = sx + parallax.x * pScaleFade;
-    const fy = sy + parallax.y * pScaleFade;
-    heroMediaWrap.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0) scale(${zoom.toFixed(4)})`;
-    heroMediaWrap.style.filter = zoomEase > 0.02 ? `blur(${(zoomEase * 1.4).toFixed(2)}px)` : '';
 
-    // Gently fade sunset edges during zoom-in toward the backpack
-    const edgeDark = zoomEase * 0.42;
+    // Transform-origin is (0,0): exact formula puts bagPoint*(zoom) + translate == viewport center!
+    const focusTx = (vw * 0.5 - bagPoint.x * zoom) * zoomEase;
+    const focusTy = (vh * 0.5 - bagPoint.y * zoom) * zoomEase;
+    const breathTx = vw * 0.5 * (1 - breathScale) * (1 - zoomEase);
+    const breathTy = vh * 0.5 * (1 - breathScale) * (1 - zoomEase);
+    const tx = focusTx + breathTx + sx + parallax.x * pScaleFade;
+    const ty = focusTy + breathTy + sy + parallax.y * pScaleFade;
+
+    heroMediaWrap.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${zoom.toFixed(4)})`;
+    // Keep the centered bag crisp and sharp (no blur!)
+    heroMediaWrap.style.filter = '';
+
+    // Dim outer pixel mountains smoothly while spotlighting the centered bag
+    const edgeDark = zoomEase * 0.44;
     heroVignette.style.background =
-      `radial-gradient(circle at ${bagPoint.x.toFixed(0)}px ${bagPoint.y.toFixed(0)}px, transparent ${Math.max(18, 48 - zoomEase * 22)}%, rgba(8, 9, 12, ${(0.42 + edgeDark).toFixed(2)}) 100%),` +
-      `linear-gradient(180deg, rgba(8, 9, 12, ${(0.28 + edgeDark * 0.5).toFixed(2)}) 0%, transparent 18%, transparent 78%, rgba(8, 9, 12, ${(0.48 + edgeDark * 0.5).toFixed(2)}) 100%)`;
+      `radial-gradient(circle at ${(bagPoint.x).toFixed(0)}px ${(bagPoint.y).toFixed(0)}px, transparent ${Math.max(14, 48 - zoomEase * 24)}%, rgba(8, 9, 12, ${(0.38 + edgeDark).toFixed(2)}) 100%)`;
 
-    // Fade hotspots & hero chrome smoothly during Zoom phase
-    const chromeFade = p < 0.42 ? 1 : Math.max(0, 1 - (p - 0.42) / 0.28);
+    // Fade regular corner chrome/hotspots during zoom, then lock crisp centered Bag Focus Reticle (70–84%)!
+    const chromeFade = p < 0.4 ? 1 : Math.max(0, 1 - (p - 0.4) / 0.22);
     document.querySelectorAll('.hero-chrome:not(.digest-bar-wrap), .hotspot-layer').forEach((el) => {
       el.style.opacity = chromeFade.toFixed(3);
     });
+    const showBagSpotlight = p >= 0.68 && p <= 0.86;
+    if (bagFocusReticle) {
+      bagFocusReticle.classList.toggle('is-shown', showBagSpotlight);
+    }
 
-    // PHASE 3: 75% – 100% ("Unzip & Spill")
-    if (p > 0.68 && p < 0.96) {
+    // PHASE 3: 80% – 100% ("Clearly Visible Bag -> Unzip & Spill")
+    if (p > 0.78 && p < 0.97) {
       zipperVeil.style.opacity = '1';
-      if (p < 0.81) {
-        const t = (p - 0.68) / 0.13;
+      if (p < 0.87) {
+        const t = (p - 0.78) / 0.09;
         zipTop.style.transform = `translateY(${(-100 + t * 100).toFixed(2)}%)`;
         zipBottom.style.transform = `translateY(${(100 - t * 100).toFixed(2)}%)`;
         zipTeeth.style.opacity = Math.min(1, t * 1.4).toFixed(2);
       } else {
-        const t = (p - 0.81) / 0.15;
+        const t = (p - 0.87) / 0.1;
         zipTop.style.transform = `translateY(${(-t * 100).toFixed(2)}%)`;
         zipBottom.style.transform = `translateY(${(t * 100).toFixed(2)}%)`;
         zipTeeth.style.opacity = Math.max(0, 1 - t * 1.6).toFixed(2);
@@ -1009,15 +1036,15 @@
     }
 
     // Cross-fade into clean matte paper flat-lay & spill items outward
-    const bagAlpha = Math.max(0, Math.min(1, (p - 0.74) / 0.18));
+    const bagAlpha = Math.max(0, Math.min(1, (p - 0.82) / 0.14));
     bagStage.style.opacity = bagAlpha.toFixed(3);
-    const showBag = p > 0.7;
+    const showBag = p > 0.8;
     bagStage.classList.toggle('is-visible', showBag);
     bagStage.setAttribute('aria-hidden', String(!showBag));
-    heroStage.classList.toggle('is-hidden', p > 0.76);
-    bodyEl.classList.toggle('in-bag', p > 0.76);
+    heroStage.classList.toggle('is-hidden', p > 0.84);
+    bodyEl.classList.toggle('in-bag', p > 0.84);
 
-    const shouldUnpack = p > 0.82;
+    const shouldUnpack = p > 0.88;
     if (shouldUnpack !== bagUnpacked) {
       bagUnpacked = shouldUnpack;
       bagStage.classList.toggle('is-unpacked', shouldUnpack);
@@ -1062,6 +1089,7 @@
 
   openBagBtn.addEventListener('click', openBag);
   hsBag.addEventListener('click', openBag);
+  if (bagFocusReticle) bagFocusReticle.addEventListener('click', openBag);
   packBagBtn.addEventListener('click', packBag);
 
   // Manual scroll cancels any in-progress auto-scroll cleanly

@@ -26,15 +26,70 @@
   <div class="scroll-track" id="scroll-track">
     <section class="hero-stage" id="hero-stage" aria-label="Granth Gupta hero">
       <div class="hero-media-wrap" id="hero-media-wrap">
-        <img
-          src="assets/hero-pixel-sun.png"
-          alt="Granth Gupta in a Kamehameha pose cupping a glowing red-orange sun before a blue-and-green pixel-art mountain slope"
-          class="hero-photo"
-          id="hero-photo"
-          draggable="false"
-        />
-        <!-- Dynamic warm light bloom washing right across the pixel sky & mountain ridges -->
-        <div class="hero-sun-bloom" id="hero-sun-bloom" aria-hidden="true"></div>
+        <!-- Single shared image-coordinate container: image, bloom & hotspots stay locked 1:1 on EVERY breakpoint -->
+        <div class="hero-scene-box" id="hero-scene-box">
+          <img
+            src="assets/hero-pixel-sun.png"
+            alt="Granth Gupta in a Kamehameha pose cupping a glowing red-orange sun before a blue-and-green pixel-art mountain slope"
+            class="hero-photo"
+            id="hero-photo"
+            draggable="false"
+          />
+          <!-- Dynamic warm light bloom washing right across the pixel sky & mountain ridges -->
+          <div class="hero-sun-bloom" id="hero-sun-bloom" aria-hidden="true"></div>
+
+          <!-- 3 Clean Interactive Hotspot Zones locked in exact image % coordinates -->
+          <div class="hotspot-layer" id="hotspot-layer">
+            <!-- 1. Head / Silhouette Hotspot -->
+            <button
+              type="button"
+              class="hotspot hs-head"
+              id="hs-head"
+              style="left: 35.8%; top: 27.8%; width: 10.5%; height: 16.5%;"
+              aria-label="Inspect Granth Gupta identity"
+            >
+              <span class="hs-corners" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+              </span>
+              <span class="hs-hud hs-hud-head" aria-hidden="true">
+                <span class="hh-top"><span class="hh-dot"></span> ID VERIFIED <strong>[OWNER]</strong></span>
+                <span class="hh-name">GRANTH GUPTA</span>
+                <span class="hh-sub">COMBAT • SQUASH • GUITAR • SPEAKING</span>
+              </span>
+            </button>
+
+            <!-- 2. Glowing Sun Hotspot -->
+            <button
+              type="button"
+              class="hotspot hs-sun"
+              id="hs-sun"
+              style="left: 50.2%; top: 32.6%; width: 8.8%; height: 14%;"
+              aria-label="Solar core — hover to charge energy and click to fire beam"
+            >
+              <span class="hs-sun-ring" aria-hidden="true"></span>
+              <span class="hs-hud hs-hud-sun" id="hud-sun-label" aria-hidden="true">
+                <span class="hh-top"><span class="hh-dot"></span> SOLAR_CORE // <strong id="charge-readout">IDLE</strong></span>
+                <span class="hh-sub">CLICK TO CHARGE &amp; FIRE</span>
+              </span>
+            </button>
+
+            <!-- 3. Light Grey Backpack Hotspot (subtle pulsing dotted reticle) -->
+            <button
+              type="button"
+              class="hotspot hs-bag"
+              id="hs-bag"
+              style="left: 27.6%; top: 43.5%; width: 7.5%; height: 20%;"
+              aria-label="Kit bag — scroll down or click to open portfolio contents"
+            >
+              <span class="hs-bag-pulse" id="hs-bag-pulse" aria-hidden="true"></span>
+              <span class="hs-bag-tag" aria-hidden="true">KIT_BAG</span>
+              <span class="hs-hud hs-hud-bag" aria-hidden="true">
+                <span class="hh-top"><span class="hh-dot"></span> OBJ: <strong>KIT_BAG</strong></span>
+                <span class="hh-sub">SCROLL OR CLICK TO OPEN</span>
+              </span>
+            </button>
+          </div>
+        </div>
         <div class="hero-vignette" id="hero-vignette" aria-hidden="true"></div>
       </div>
 
@@ -47,54 +102,17 @@
       <!-- Bloom flash overlay on beam blast -->
       <div class="beam-flash" id="beam-flash" aria-hidden="true"></div>
 
-      <!-- 3 Clean Interactive Hotspot Zones (positioned precisely via object-cover projection math) -->
-      <div class="hotspot-layer" id="hotspot-layer">
-        <!-- 1. Head / Silhouette Hotspot -->
-        <button
-          type="button"
-          class="hotspot hs-head"
-          id="hs-head"
-          aria-label="Inspect Granth Gupta identity"
-        >
-          <span class="hs-corners" aria-hidden="true">
-            <i></i><i></i><i></i><i></i>
-          </span>
-          <span class="hs-hud hs-hud-head" aria-hidden="true">
-            <span class="hh-top"><span class="hh-dot"></span> ID VERIFIED <strong>[OWNER]</strong></span>
-            <span class="hh-name">GRANTH GUPTA</span>
-            <span class="hh-sub">COMBAT • SQUASH • GUITAR • SPEAKING</span>
-          </span>
-        </button>
-
-        <!-- 2. Glowing Sun Hotspot -->
-        <button
-          type="button"
-          class="hotspot hs-sun"
-          id="hs-sun"
-          aria-label="Solar core — hover to charge energy and click to fire beam"
-        >
-          <span class="hs-sun-ring" aria-hidden="true"></span>
-          <span class="hs-hud hs-hud-sun" id="hud-sun-label" aria-hidden="true">
-            <span class="hh-top"><span class="hh-dot"></span> SOLAR_CORE // <strong id="charge-readout">IDLE</strong></span>
-            <span class="hh-sub">CLICK TO CHARGE &amp; FIRE</span>
-          </span>
-        </button>
-
-        <!-- 3. Light Grey Backpack Hotspot (subtle pulsing dotted reticle) -->
-        <button
-          type="button"
-          class="hotspot hs-bag"
-          id="hs-bag"
-          aria-label="Kit bag — scroll down or click to open portfolio contents"
-        >
-          <span class="hs-bag-pulse" id="hs-bag-pulse" aria-hidden="true"></span>
-          <span class="hs-bag-tag" aria-hidden="true">KIT_BAG</span>
-          <span class="hs-hud hs-hud-bag" aria-hidden="true">
-            <span class="hh-top"><span class="hh-dot"></span> OBJ: <strong>KIT_BAG</strong></span>
-            <span class="hh-sub">SCROLL OR CLICK TO OPEN</span>
-          </span>
-        </button>
-      </div>
+      <!-- Centered Spotlight Reticle shown during the 70–82% "Clearly Visible Bag" hold frame -->
+      <button
+        type="button"
+        class="bag-focus-reticle interactive-target"
+        id="bag-focus-reticle"
+        data-cursor="UNPACK"
+        aria-label="Kit bag focused — click to unpack contents"
+      >
+        <span class="bfr-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="bfr-label">[ OBJ: KIT_BAG // CLICK TO UNPACK ]</span>
+      </button>
 
       <!-- Subtle Zipper Seam Overlay during Unzip & Spill Transition -->
       <div class="zipper-veil" id="zipper-veil" aria-hidden="true">
