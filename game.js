@@ -245,26 +245,28 @@
     const pattern = waveIdx % 6;
 
     if (pattern === 0) {
-      // 1. VENETIAN BLINDS — tight stack of horizontal chalk-white bars
+      // 1. VENETIAN BLINDS — tight stack with crisp 10px separation gap between every bar
       currentWaveName = 'VENETIAN BLINDS';
       const rows = level >= 4 ? 6 : 5;
       const barW = playW * 0.86;
+      const barH = 16;
+      const gapY = 10; // clean daylight gap so bars never merge at spawn
       for (let i = 0; i < rows; i++) {
         addBody({
-          x: cx + (i % 2 === 0 ? -10 : 10),
-          y: yTop - i * 38,
+          x: cx + (i % 2 === 0 ? -8 : 8),
+          y: yTop - i * (barH + gapY),
           w: barW,
-          h: 16,
+          h: barH,
           mass: 0.72 * diff,
           shape: 'rect',
         });
       }
     } else if (pattern === 1) {
-      // 2. FUNNEL / CHEVRON WEDGE — V-bars cradling a tumbling diamond/square block
+      // 2. FUNNEL / CHEVRON WEDGE — V-bars separated with crisp center gap cradling tumbling diamond
       currentWaveName = 'CHEVRON WEDGE';
-      const armW = Math.min(playW * 0.48, 210);
+      const armW = Math.min(playW * 0.44, 196);
       addBody({
-        x: cx - armW * 0.46,
+        x: cx - armW * 0.52,
         y: yTop,
         w: armW,
         h: 16,
@@ -273,7 +275,7 @@
         shape: 'rect',
       });
       addBody({
-        x: cx + armW * 0.46,
+        x: cx + armW * 0.52,
         y: yTop,
         w: armW,
         h: 16,
@@ -281,24 +283,24 @@
         mass: 1.05 * diff,
         shape: 'rect',
       });
-      // Center tumbling diamond block
+      // Center tumbling diamond block (clean clearance above funnel bars)
       addBody({
         x: cx,
-        y: yTop - 64,
-        w: 44,
-        h: 44,
+        y: yTop - 74,
+        w: 40,
+        h: 40,
         angle: Math.PI / 4,
         mass: 1.15 * diff,
         accent: true,
         shape: 'rect',
       });
-      // Smaller side flankers
-      addBody({ x: cx - 54, y: yTop - 108, r: 16, mass: 0.85, shape: 'circle' });
-      addBody({ x: cx + 54, y: yTop - 108, r: 16, mass: 0.85, shape: 'circle' });
+      // Side flankers with crisp spawn padding
+      addBody({ x: cx - 64, y: yTop - 118, r: 15, mass: 0.85, shape: 'circle' });
+      addBody({ x: cx + 64, y: yTop - 118, r: 15, mass: 0.85, shape: 'circle' });
     } else if (pattern === 2) {
-      // 3. SIDE SPIKES / CORRIDOR SQUEEZE — narrow walls with orange spikes + loose blocker
+      // 3. SIDE SPIKES / CORRIDOR SQUEEZE — narrow walls with bordered orange spikes + loose blocker
       currentWaveName = 'SPIKE CORRIDOR';
-      const gapHalf = Math.max(92, Math.min(138, playW * 0.34 - (level - 1) * 3));
+      const gapHalf = Math.max(98, Math.min(144, playW * 0.35 - (level - 1) * 3));
       const wallH = 260;
       const wallW = Math.max(60, (vw * 0.5 - gapHalf));
       addBody({
@@ -319,70 +321,73 @@
         shape: 'spikewall',
         side: 'right',
       });
-      // Free obstacles drifting down inside the corridor
+      // Free obstacles cleanly separated inside the corridor
       for (let i = 0; i < 3; i++) {
         addBody({
-          x: cx + (i - 1) * 44,
-          y: yTop - 50 - i * 52,
-          r: 17,
+          x: cx + (i - 1) * 46,
+          y: yTop - 48 - i * 58,
+          r: 15,
           mass: 0.78,
           shape: 'circle',
           accent: i === 1,
         });
       }
     } else if (pattern === 3) {
-      // 4. HEAVY DEBRIS / PINBALL DROP — cluster falling from open hopper
+      // 4. HEAVY DEBRIS / PINBALL DROP — non-overlapping cluster falling from open hopper
       currentWaveName = 'PINBALL DROP';
-      const hopperW = Math.min(playW * 0.72, 320);
-      addBody({ x: cx - hopperW * 0.44, y: yTop - 36, w: 120, h: 14, angle: 0.92, mass: 1.4, shape: 'rect' });
-      addBody({ x: cx + hopperW * 0.44, y: yTop - 36, w: 120, h: 14, angle: -0.92, mass: 1.4, shape: 'rect' });
-      const count = level >= 3 ? 11 : 8;
+      const hopperW = Math.min(playW * 0.74, 340);
+      addBody({ x: cx - hopperW * 0.46, y: yTop - 28, w: 112, h: 14, angle: 0.85, mass: 1.4, shape: 'rect' });
+      addBody({ x: cx + hopperW * 0.46, y: yTop - 28, w: 112, h: 14, angle: -0.85, mass: 1.4, shape: 'rect' });
+      const count = level >= 3 ? 10 : 8;
       for (let i = 0; i < count; i++) {
         const isCircle = i % 2 === 0;
-        const spread = (i % 4 - 1.5) * 34 + (Math.random() - 0.5) * 14;
-        const rowY = yTop - 32 - Math.floor(i / 4) * 38;
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        const spread = (col - 1.5) * 42;
+        const rowY = yTop - 52 - row * 44;
         addBody({
           x: cx + spread,
           y: rowY,
-          r: 14 + (i % 3) * 3,
-          w: 26,
-          h: 26,
-          angle: Math.random() * Math.PI,
+          r: 14,
+          w: 24,
+          h: 24,
+          angle: isCircle ? 0 : (row % 2 === 0 ? 0.3 : -0.3),
           mass: 0.65 * diff,
           shape: isCircle ? 'circle' : 'rect',
           accent: i % 5 === 0,
         });
       }
     } else if (pattern === 4) {
-      // 5. ROTATING CROSSBARS — counter-spinning windmills
+      // 5. ROTATING CROSSBARS — counter-spinning windmills spaced so blades never intersect
       currentWaveName = 'CROSSBAR SPIN';
-      const offset = Math.min(130, playW * 0.28);
+      const armLen = Math.min(102, playW * 0.24);
+      const offset = armLen + 26;
       addBody({
-        x: cx - offset,
-        y: yTop - 30,
-        armLen: Math.min(115, playW * 0.26),
+        x: cx - offset * 0.72,
+        y: yTop - 16,
+        armLen,
         armThick: 14,
         va: 1.35 + level * 0.12,
         mass: 1.35 * diff,
         shape: 'cross',
       });
       addBody({
-        x: cx + offset,
-        y: yTop - 110,
-        armLen: Math.min(115, playW * 0.26),
+        x: cx + offset * 0.72,
+        y: yTop - 156,
+        armLen,
         armThick: 14,
         va: -(1.45 + level * 0.12),
         mass: 1.35 * diff,
         shape: 'cross',
       });
-      addBody({ x: cx, y: yTop - 72, w: 34, h: 34, angle: 0.78, mass: 0.9, accent: true, shape: 'rect' });
+      addBody({ x: cx, y: yTop - 86, w: 30, h: 30, angle: 0.78, mass: 0.9, accent: true, shape: 'rect' });
     } else {
-      // 6. HYBRID CHAOS (escalates brutally at Lv 5+)
+      // 6. HYBRID CHAOS (cleanly tiered spawn spacing, escalates brutally at Lv 5+)
       currentWaveName = 'HYBRID CHAOS';
       addBody({
         x: cx,
         y: yTop - 20,
-        armLen: Math.min(130, playW * 0.3),
+        armLen: Math.min(118, playW * 0.27),
         armThick: 15,
         va: (Math.random() < 0.5 ? 1 : -1) * (1.7 + level * 0.15),
         mass: 1.25 * diff,
@@ -391,20 +396,20 @@
       });
       for (let i = 0; i < 4; i++) {
         addBody({
-          x: cx + (i - 1.5) * 72,
-          y: yTop - 110 - (i % 2) * 32,
-          w: 76,
+          x: cx + (i - 1.5) * 86,
+          y: yTop - 148 - (i % 2) * 38,
+          w: 72,
           h: 15,
-          angle: (i % 2 === 0 ? 1 : -1) * 0.18,
+          angle: (i % 2 === 0 ? 1 : -1) * 0.16,
           mass: 0.8 * diff,
           shape: 'rect',
         });
       }
       for (let i = 0; i < 5; i++) {
         addBody({
-          x: cx + (i - 2) * 44,
-          y: yTop - 178,
-          r: 15,
+          x: cx + (i - 2) * 48,
+          y: yTop - 226,
+          r: 14,
           mass: 0.7 * diff,
           shape: 'circle',
           accent: i === 2,
@@ -670,25 +675,169 @@
       }
     }
 
-    // Light obstacle-to-obstacle nudge so sweeping one bar scatters nearby blocks
-    for (let i = 0; i < obstacles.length; i++) {
-      const a = obstacles[i];
-      if (a.static || a.shape === 'cross') continue;
-      for (let j = i + 1; j < obstacles.length; j++) {
-        const b = obstacles[j];
-        if (b.static || b.shape === 'cross') continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
-        const minR = (a.shape === 'circle' ? a.r : Math.min(a.w, a.h) * 0.55) +
-                     (b.shape === 'circle' ? b.r : Math.min(b.w, b.h) * 0.55);
-        if (dist < minR && dist > 0.01) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          const push = (minR - dist) * 0.25;
-          a.x -= nx * push; a.y -= ny * push;
-          b.x += nx * push; b.y += ny * push;
-          a.vx -= nx * 0.25; b.vx += nx * 0.25;
+    // Multi-iteration SAT Rigid-Body Obstacle-vs-Obstacle Solver (7 passes, low restitution)
+    // Prevents ANY bars, diamonds, circles, or spikes from sinking into or fusing with each other!
+    const RESTITUTION = 0.36;
+    const MIN_SEP = 2.0; // crisp visible separation seam even on resting contacts
+    const SOLVER_ITERS = 7;
+
+    function getOBBCorners(ob) {
+      const cos = Math.cos(ob.angle);
+      const sin = Math.sin(ob.angle);
+      const hw = ob.w * 0.5 + MIN_SEP * 0.5;
+      const hh = ob.h * 0.5 + MIN_SEP * 0.5;
+      const ux = cos * hw; const uy = sin * hw;
+      const vx = -sin * hh; const vy = cos * hh;
+      return {
+        axes: [[cos, sin], [-sin, cos]],
+        pts: [
+          [ob.x - ux - vx, ob.y - uy - vy],
+          [ob.x + ux - vx, ob.y + uy - vy],
+          [ob.x + ux + vx, ob.y + uy + vy],
+          [ob.x - ux + vx, ob.y - uy + vy],
+        ],
+      };
+    }
+
+    function applyPairResponse(a, b, nx, ny, overlap) {
+      const invA = a.static ? 0 : 1 / a.mass;
+      const invB = b.static ? 0 : 1 / b.mass;
+      const invSum = invA + invB;
+      if (invSum <= 0) return;
+
+      // Positional separation correction (prevents sinking/overlap)
+      const corr = overlap * 0.82 / invSum;
+      a.x -= nx * corr * invA;
+      a.y -= ny * corr * invA;
+      b.x += nx * corr * invB;
+      b.y += ny * corr * invB;
+
+      // Relative velocity along contact normal (b - a)
+      const rvx = b.vx - a.vx;
+      const rvy = b.vy - a.vy;
+      const velAlong = rvx * nx + rvy * ny;
+      if (velAlong >= 0) return;
+
+      const j = -(1 + RESTITUTION) * velAlong / invSum;
+      a.vx -= nx * j * invA;
+      a.vy -= ny * j * invA;
+      b.vx += nx * j * invB;
+      b.vy += ny * j * invB;
+
+      // Gentle tangential friction keeps stacks resting firmly instead of jittering
+      const tx = -ny;
+      const ty = nx;
+      const vt = rvx * tx + rvy * ty;
+      const jt = -vt * 0.14 / invSum;
+      a.vx -= tx * jt * invA;
+      a.vy -= ty * jt * invA;
+      b.vx += tx * jt * invB;
+      b.vy += ty * jt * invB;
+    }
+
+    function solveCircleVsOBB(circle, rect, flip) {
+      const cos = Math.cos(-rect.angle);
+      const sin = Math.sin(-rect.angle);
+      const dx = circle.x - rect.x;
+      const dy = circle.y - rect.y;
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      const hw = rect.w * 0.5;
+      const hh = rect.h * 0.5;
+      const clx = Math.max(-hw, Math.min(hw, lx));
+      const cly = Math.max(-hh, Math.min(hh, ly));
+      const ndx = lx - clx;
+      const ndy = ly - cly;
+      const minD = circle.r + MIN_SEP;
+      const dist2 = ndx * ndx + ndy * ndy;
+      if (dist2 >= minD * minD) return;
+
+      let nlx = 0; let nly = -1; let overlap = minD;
+      if (dist2 > 0.0001) {
+        const d = Math.sqrt(dist2);
+        nlx = ndx / d; nly = ndy / d;
+        overlap = minD - d;
+      } else {
+        const px = hw - Math.abs(lx);
+        const py = hh - Math.abs(ly);
+        if (px < py) { nlx = lx >= 0 ? 1 : -1; nly = 0; overlap = px + minD; }
+        else { nlx = 0; nly = ly >= 0 ? 1 : -1; overlap = py + minD; }
+      }
+      const cosW = Math.cos(rect.angle);
+      const sinW = Math.sin(rect.angle);
+      const nx = nlx * cosW - nly * sinW; // rect -> circle
+      const ny = nlx * sinW + nly * cosW;
+      if (flip) applyPairResponse(circle, rect, -nx, -ny, overlap);
+      else applyPairResponse(rect, circle, nx, ny, overlap);
+    }
+
+    function solveOBBVsOBB(a, b) {
+      const boxA = getOBBCorners(a);
+      const boxB = getOBBCorners(b);
+      const axes = [boxA.axes[0], boxA.axes[1], boxB.axes[0], boxB.axes[1]];
+      let minOverlap = Infinity;
+      let bestNx = 0;
+      let bestNy = 1;
+
+      for (let k = 0; k < 4; k++) {
+        const ax = axes[k][0];
+        const ay = axes[k][1];
+        let minA = Infinity; let maxA = -Infinity;
+        let minB = Infinity; let maxB = -Infinity;
+        for (let p = 0; p < 4; p++) {
+          const pa = boxA.pts[p][0] * ax + boxA.pts[p][1] * ay;
+          const pb = boxB.pts[p][0] * ax + boxB.pts[p][1] * ay;
+          if (pa < minA) minA = pa;
+          if (pa > maxA) maxA = pa;
+          if (pb < minB) minB = pb;
+          if (pb > maxB) maxB = pb;
+        }
+        const ov = Math.min(maxA, maxB) - Math.max(minA, minB);
+        if (ov <= 0) return;
+        if (ov < minOverlap) {
+          minOverlap = ov;
+          bestNx = ax;
+          bestNy = ay;
+        }
+      }
+      // Ensure normal points from a -> b
+      const cdx = b.x - a.x;
+      const cdy = b.y - a.y;
+      if (cdx * bestNx + cdy * bestNy < 0) {
+        bestNx = -bestNx;
+        bestNy = -bestNy;
+      }
+      applyPairResponse(a, b, bestNx, bestNy, minOverlap);
+    }
+
+    for (let iter = 0; iter < SOLVER_ITERS; iter++) {
+      for (let i = 0; i < obstacles.length; i++) {
+        const a = obstacles[i];
+        if (a.shape === 'cross') continue;
+        for (let j = i + 1; j < obstacles.length; j++) {
+          const b = obstacles[j];
+          if (b.shape === 'cross' || (a.static && b.static)) continue;
+
+          // Broadphase bounding-radius quick reject
+          const radA = a.shape === 'circle' ? a.r : Math.hypot(a.w, a.h) * 0.5;
+          const radB = b.shape === 'circle' ? b.r : Math.hypot(b.w, b.h) * 0.5;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (dx * dx + dy * dy > (radA + radB + MIN_SEP) * (radA + radB + MIN_SEP)) continue;
+
+          if (a.shape === 'circle' && b.shape === 'circle') {
+            const dist = Math.hypot(dx, dy);
+            const minD = a.r + b.r + MIN_SEP;
+            if (dist < minD && dist > 0.0001) {
+              applyPairResponse(a, b, dx / dist, dy / dist, minD - dist);
+            }
+          } else if (a.shape === 'circle') {
+            solveCircleVsOBB(a, b, true);
+          } else if (b.shape === 'circle') {
+            solveCircleVsOBB(b, a, false);
+          } else {
+            solveOBBVsOBB(a, b);
+          }
         }
       }
     }
@@ -822,37 +971,55 @@
       ctx.translate(ob.x, ob.y);
       ctx.rotate(ob.angle);
       const fill = ob.flash > 0.25 ? '#FF3B00' : ob.accent ? '#FF3B00' : '#F3F2EE';
+      ctx.strokeStyle = '#0D0D0D';
+      ctx.lineJoin = 'miter';
 
       if (ob.shape === 'rect') {
         ctx.fillStyle = fill;
         ctx.fillRect(-ob.w * 0.5, -ob.h * 0.5, ob.w, ob.h);
-        ctx.strokeStyle = '#0D0D0D';
-        ctx.lineWidth = 1.5;
+        // Crisp outer seam border so touching bars never merge visually
+        ctx.lineWidth = 2.4;
         ctx.strokeRect(-ob.w * 0.5, -ob.h * 0.5, ob.w, ob.h);
+        // Subtle inner edge hairline for architectural depth
+        if (ob.w > 22 && ob.h > 12) {
+          ctx.strokeStyle = 'rgba(34, 34, 34, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-ob.w * 0.5 + 3, -ob.h * 0.5 + 3, ob.w - 6, ob.h - 6);
+        }
       } else if (ob.shape === 'circle') {
         ctx.fillStyle = fill;
         ctx.beginPath();
         ctx.arc(0, 0, ob.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#0D0D0D';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2.4;
         ctx.stroke();
       } else if (ob.shape === 'cross') {
+        // Draw each orthogonal bar separately with crisp #0D0D0D borders + center pin
         ctx.fillStyle = fill;
+        ctx.lineWidth = 2.4;
         ctx.fillRect(-ob.armLen, -ob.armThick * 0.5, ob.armLen * 2, ob.armThick);
+        ctx.strokeRect(-ob.armLen, -ob.armThick * 0.5, ob.armLen * 2, ob.armThick);
         ctx.fillRect(-ob.armThick * 0.5, -ob.armLen, ob.armThick, ob.armLen * 2);
+        ctx.strokeRect(-ob.armThick * 0.5, -ob.armLen, ob.armThick, ob.armLen * 2);
         ctx.fillStyle = '#0D0D0D';
         ctx.beginPath();
-        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
       } else if (ob.shape === 'spikewall') {
         ctx.fillStyle = '#F3F2EE';
         ctx.fillRect(-ob.w * 0.5, -ob.h * 0.5, ob.w, ob.h);
-        // Inward-pointing triangular spikes with #FF3B00 tips
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#0D0D0D';
+        ctx.strokeRect(-ob.w * 0.5, -ob.h * 0.5, ob.w, ob.h);
+        // Individual bordered #FF3B00 danger spikes
         const spikeCount = 7;
         const step = ob.h / spikeCount;
         const dir = ob.side === 'left' ? 1 : -1;
         const edgeX = ob.side === 'left' ? ob.w * 0.5 : -ob.w * 0.5;
+        ctx.lineWidth = 2;
         for (let i = 0; i < spikeCount; i++) {
           const sy = -ob.h * 0.5 + i * step;
           ctx.fillStyle = '#FF3B00';
@@ -862,6 +1029,8 @@
           ctx.lineTo(edgeX, sy + step - 2);
           ctx.closePath();
           ctx.fill();
+          ctx.strokeStyle = '#0D0D0D';
+          ctx.stroke();
         }
       }
       ctx.restore();
