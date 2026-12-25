@@ -576,35 +576,38 @@
 
   <!-- ======================================================================
        ARCADE MINI-GAME: "PROTECT THE MAC" (Launched from Squash Ball)
+       Fixed-aspect vertical court (400×700 logical coordinate system)
        ====================================================================== -->
   <div class="game-overlay" id="game-overlay" role="dialog" aria-modal="true" aria-label="Protect the Mac arcade game" aria-hidden="true">
-    <canvas id="game-canvas"></canvas>
-    <div class="game-scanlines" aria-hidden="true"></div>
+    <div class="game-court-shell" id="game-court-shell">
+      <canvas id="game-canvas"></canvas>
+      <div class="game-scanlines" aria-hidden="true"></div>
 
-    <div class="game-hud game-hud-tl">
-      <div class="gh-block"><span class="gh-k">SCORE</span><strong id="game-score">0000</strong></div>
-      <div class="gh-block"><span class="gh-k">LEVEL</span><strong id="game-level">01</strong></div>
-      <div class="gh-block"><span class="gh-k">BEST</span><strong id="game-best" class="gh-accent">0000</strong></div>
-      <span class="game-wave-tag" id="game-wave-tag">READY</span>
-    </div>
-
-    <div class="game-hud game-hud-tr">
-      <button type="button" class="game-btn" id="game-sound-btn" aria-pressed="false">
-        SOUND [<span id="game-sound-state">OFF</span>]
-      </button>
-      <button type="button" class="game-btn game-exit-btn" id="game-exit-btn">[ × EXIT ]</button>
-    </div>
-
-    <div class="game-over-panel" id="game-over-panel">
-      <div class="go-kicker">KERNEL PANIC</div>
-      <h2 class="go-title" id="go-title">MAC DAMAGED // LEVEL 01</h2>
-      <div class="go-stats" id="go-stats">SCORE: 0000 | BEST: 0000</div>
-      <div class="go-best-badge" id="go-best-badge">★ NEW HIGH SCORE</div>
-      <div class="go-actions">
-        <button type="button" class="game-action primary" id="game-retry-btn">[ RETRY ↺ ]</button>
-        <button type="button" class="game-action" id="game-back-btn">[ ← BACK TO BAG ]</button>
+      <div class="game-hud game-hud-tl">
+        <div class="gh-block"><span class="gh-k">SCORE</span><strong id="game-score">0000</strong></div>
+        <div class="gh-block"><span class="gh-k">LV</span><strong id="game-level">01</strong></div>
+        <div class="gh-block"><span class="gh-k">BEST</span><strong id="game-best" class="gh-accent">0000</strong></div>
+        <span class="game-wave-tag" id="game-wave-tag">READY</span>
       </div>
-      <div class="go-hint">SPACE / R TO RETRY &bull; ESC TO EXIT</div>
+
+      <div class="game-hud game-hud-tr">
+        <button type="button" class="game-btn" id="game-sound-btn" aria-pressed="false" aria-label="Toggle sound">
+          SND [<span id="game-sound-state">OFF</span>]
+        </button>
+        <button type="button" class="game-btn game-exit-btn" id="game-exit-btn" aria-label="Exit game">[ × EXIT ]</button>
+      </div>
+
+      <div class="game-over-panel" id="game-over-panel">
+        <div class="go-kicker">KERNEL PANIC</div>
+        <h2 class="go-title" id="go-title">MAC DAMAGED // LV 01</h2>
+        <div class="go-stats" id="go-stats">SCORE: 0000 | BEST: 0000</div>
+        <div class="go-best-badge" id="go-best-badge">★ NEW HIGH SCORE</div>
+        <div class="go-actions">
+          <button type="button" class="game-action primary" id="game-retry-btn">[ RETRY ↺ ]</button>
+          <button type="button" class="game-action" id="game-back-btn">[ ← BACK TO BAG ]</button>
+        </div>
+        <div class="go-hint">SPACE / R TO RETRY &bull; ESC TO EXIT</div>
+      </div>
     </div>
   </div>
 

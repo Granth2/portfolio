@@ -1633,7 +1633,7 @@ body.in-bag .cr-cross, body.in-bag .cr-glyph-l, body.in-bag .cr-glyph-r { color:
 }
 
 /* ==========================================================================
-   ARCADE MINI-GAME: "PROTECT THE MAC" (Full-Screen Monochrome Court)
+   ARCADE MINI-GAME: "PROTECT THE MAC" (Centered 400×700 Fixed-Aspect Court)
    ========================================================================== */
 
 body.in-game .custom-cursor {
@@ -1643,9 +1643,16 @@ body.in-game .custom-cursor {
 .game-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   z-index: 200;
-  background: #0D0D0D;
+  background: #080808;
   color: #F3F2EE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1653,6 +1660,7 @@ body.in-game .custom-cursor {
   transition: opacity 0.28s var(--ease-snap), transform 0.34s var(--ease-tactile), visibility 0.28s ease;
   touch-action: none;
   user-select: none;
+  overflow: hidden;
 }
 
 .game-overlay.is-open {
@@ -1660,6 +1668,32 @@ body.in-game .custom-cursor {
   visibility: visible;
   pointer-events: auto;
   transform: scale(1);
+}
+
+/* Centered vertical court — identical physics & proportions on mobile, tablet, desktop, ultrawide */
+.game-court-shell {
+  position: relative;
+  height: 100%;
+  max-height: 920px;
+  aspect-ratio: 400 / 700;
+  max-width: 100vw;
+  background: #0D0D0D;
+  border-left: 1px solid rgba(243, 242, 238, 0.18);
+  border-right: 1px solid rgba(243, 242, 238, 0.18);
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.72);
+}
+
+@media (max-width: 520px) {
+  .game-court-shell {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
 }
 
 #game-canvas {
@@ -1682,7 +1716,7 @@ body.in-game .custom-cursor {
 }
 
 .game-scanlines {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   background: repeating-linear-gradient(
@@ -1695,17 +1729,18 @@ body.in-game .custom-cursor {
 }
 
 .game-hud {
-  position: fixed;
-  top: clamp(14px, 2.2vh, 24px);
+  position: absolute;
+  top: clamp(10px, 1.8dvh, 18px);
   z-index: 210;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(8px, 2vw, 12px);
   font-family: var(--font-mono);
+  pointer-events: none;
 }
 
-.game-hud-tl { left: clamp(14px, 2.4vw, 28px); flex-wrap: wrap; }
-.game-hud-tr { right: clamp(14px, 2.4vw, 28px); gap: 8px; }
+.game-hud-tl { left: clamp(10px, 2.5vw, 16px); }
+.game-hud-tr { right: clamp(10px, 2.5vw, 16px); gap: 6px; pointer-events: auto; }
 
 .gh-block {
   display: flex;
@@ -1715,37 +1750,34 @@ body.in-game .custom-cursor {
 }
 
 .gh-k {
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  color: rgba(243, 242, 238, 0.54);
+  font-size: clamp(7px, 1.5vw, 8px);
+  letter-spacing: 0.12em;
+  color: rgba(243, 242, 238, 0.56);
 }
 
 .gh-block strong {
-  font-size: clamp(14px, 1.8vw, 18px);
+  font-size: clamp(12px, 2.8vw, 15px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .gh-accent { color: #FF3B00; }
 
 .game-wave-tag {
-  font-size: 8.5px;
-  letter-spacing: 0.14em;
-  padding: 4px 7px;
-  border: 1px dashed rgba(243, 242, 238, 0.35);
-  color: rgba(243, 242, 238, 0.78);
+  display: none;
 }
 
 .game-btn {
-  padding: 6px 10px;
-  font-size: 10px;
+  padding: clamp(4px, 1vw, 6px) clamp(7px, 1.8vw, 9px);
+  font-size: clamp(8.5px, 1.9vw, 9.5px);
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   border: 1px solid rgba(243, 242, 238, 0.45);
-  background: rgba(13, 13, 13, 0.85);
+  background: rgba(13, 13, 13, 0.88);
   color: #F3F2EE;
   cursor: pointer !important;
+  white-space: nowrap;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
@@ -1758,21 +1790,21 @@ body.in-game .custom-cursor {
 }
 
 .game-over-panel {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.92);
   z-index: 220;
-  width: min(88vw, 410px);
-  padding: 28px 24px;
-  background: rgba(13, 13, 13, 0.94);
+  width: min(88%, 350px);
+  padding: clamp(18px, 4vw, 26px) clamp(16px, 3.6vw, 22px);
+  background: rgba(13, 13, 13, 0.96);
   border: 2px solid #FF3B00;
-  box-shadow: 8px 8px 0 rgba(255, 59, 0, 0.25);
+  box-shadow: 7px 7px 0 rgba(255, 59, 0, 0.25);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: 10px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1787,7 +1819,7 @@ body.in-game .custom-cursor {
 }
 
 .go-kicker {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: #FF3B00;
@@ -1795,7 +1827,7 @@ body.in-game .custom-cursor {
 
 .go-title {
   font-family: var(--font-display);
-  font-size: clamp(22px, 4vw, 30px);
+  font-size: clamp(19px, 4.5vw, 25px);
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1.05;
@@ -1803,8 +1835,8 @@ body.in-game .custom-cursor {
 }
 
 .go-stats {
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: clamp(10.5px, 2.4vw, 12px);
+  letter-spacing: 0.1em;
   color: rgba(243, 242, 238, 0.85);
   font-variant-numeric: tabular-nums;
 }
@@ -1825,15 +1857,16 @@ body.in-game .custom-cursor {
 
 .go-actions {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 6px;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
 }
 
 .game-action {
-  padding: 9px 14px;
-  font-size: 10.5px;
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
   border: 1px solid #F3F2EE;
@@ -1857,19 +1890,8 @@ body.in-game .custom-cursor {
 }
 
 .go-hint {
-  font-size: 8.5px;
-  letter-spacing: 0.12em;
+  font-size: 8px;
+  letter-spacing: 0.1em;
   color: rgba(243, 242, 238, 0.48);
-  margin-top: 4px;
-}
-
-@media (max-width: 600px) {
-  .game-hud { gap: 8px; }
-  .game-hud-tl { max-width: 58vw; gap: 10px; }
-  .gh-block strong { font-size: 13px; }
-  .game-wave-tag { display: none; }
-  .game-btn { padding: 5px 8px; font-size: 9px; }
-  .game-over-panel { padding: 22px 16px; width: 92vw; }
-  .go-actions { width: 100%; flex-direction: column; }
-  .game-action { width: 100%; }
+  margin-top: 2px;
 }
