@@ -412,7 +412,7 @@
       </div>
     </section>
 
-    <!-- 2. IPOD CLASSIC: Slide-Up Click-Wheel & Screen Wake -->
+    <!-- 2. IPOD CLASSIC: Slide-Up Click-Wheel, Screen Wake & Spotify Embed -->
     <section class="artifact-unit unit-ipod" id="unit-ipod" role="dialog" aria-modal="true" aria-label="iPod Classic Music">
       <div class="ipod-body">
         <div class="ipod-screen-frame">
@@ -424,12 +424,33 @@
             </div>
             <ul class="ipod-tracks" id="ipod-tracks"></ul>
             <div class="ipod-nowplaying">
-              <div class="ipod-np-title" id="ipod-np-title">Drop-D Riff Sketch</div>
+              <div class="ipod-np-title" id="ipod-np-title">Beanie — Chezile</div>
               <div class="ipod-np-bar"><span id="ipod-progress"></span></div>
-              <div class="ipod-np-meta" id="ipod-np-meta">00:42 // GUITAR CLIP</div>
+              <div class="ipod-np-meta" id="ipod-np-meta">02:12 // SPOTIFY</div>
             </div>
           </div>
         </div>
+
+        <!-- Official Spotify Embed: "Beanie" by Chezile -->
+        <div class="ipod-spotify-slot" id="ipod-spotify-slot">
+          <div class="ipod-spotify-bar">
+            <span class="isb-dot" aria-hidden="true"></span>
+            <span>SPOTIFY // BEANIE</span>
+            <span id="ipod-sound-badge">SND [OFF]</span>
+          </div>
+          <iframe
+            id="ipod-spotify-iframe"
+            style="border-radius:12px"
+            src="https://open.spotify.com/embed/track/5e0b9LgOfi3aJSKXFcOWRe?utm_source=generator&theme=0"
+            width="100%"
+            height="80"
+            frameBorder="0"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+            title="Beanie by Chezile on Spotify"
+          ></iframe>
+        </div>
+
         <div class="ipod-wheel-wrap">
           <div class="ipod-wheel" id="ipod-wheel">
             <button type="button" class="wheel-btn wheel-menu" id="wheel-prev-top" aria-label="Previous">MENU</button>

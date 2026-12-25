@@ -349,6 +349,8 @@
     soundEnabled = next;
     soundStates.forEach((s) => { s.textContent = soundEnabled ? 'ON' : 'OFF'; });
     soundBtns.forEach((b) => { b.setAttribute('aria-pressed', String(soundEnabled)); });
+    const badge = document.getElementById('ipod-sound-badge');
+    if (badge) badge.textContent = soundEnabled ? 'SND [ON]' : 'SND [OFF]';
     if (soundEnabled) {
       ensureAudio();
       playTick(880, 0.04, 0.04);
@@ -1230,13 +1232,15 @@
     });
   });
 
-  // iPod Classic interactive click-wheel
+  // iPod Classic interactive click-wheel + Spotify Embed ("Beanie" by Chezile)
+  const spotifyIframe = document.getElementById('ipod-spotify-iframe');
+  const SPOTIFY_BEANIE_SRC = 'https://open.spotify.com/embed/track/5e0b9LgOfi3aJSKXFcOWRe?utm_source=generator&theme=0';
   const IPOD_TRACKS = [
+    { title: 'Beanie — Chezile', dur: '02:12', tag: 'SPOTIFY EMBED', spotify: true, notes: [196.0, 246.94, 293.66, 329.63] },
     { title: 'Drop-D Riff Sketch', dur: '00:42', tag: 'GUITAR CLIP', notes: [146.83, 196.0, 220.0, 293.66] },
     { title: 'Midnight Blues Lick', dur: '01:08', tag: 'CLEAN TONE', notes: [164.81, 196.0, 246.94, 329.63] },
     { title: 'Garage Loop #04', dur: '01:24', tag: 'OVERDRIVE', notes: [110.0, 146.83, 164.81, 220.0] },
     { title: 'Open-E Warmup', dur: '00:55', tag: 'ACOUSTIC', notes: [82.41, 123.47, 164.81, 246.94] },
-    { title: 'Round-01 Walkout', dur: '02:04', tag: 'PLAYLIST', notes: [110.0, 130.81, 164.81, 220.0] },
   ];
   let ipodIdx = 0;
   let ipodPlaying = false;
@@ -1270,22 +1274,31 @@
     renderIpod();
     if (soundEnabled) playTick(delta > 0 ? 1050 : 880, 0.02, 0.024);
   }
-  function stopIpod() {
+  function stopIpod(resetSpotify = false) {
     ipodPlaying = false;
     clearInterval(ipodTimer);
     ipodTimer = null;
+    if (resetSpotify && spotifyIframe) {
+      spotifyIframe.src = SPOTIFY_BEANIE_SRC;
+    }
     renderIpod();
   }
   function toggleIpodPlay() {
+    const cur = IPOD_TRACKS[ipodIdx];
+    if (cur && cur.spotify) {
+      if (!soundEnabled) setSoundState(true);
+      showToast('TAP PLAY INSIDE SPOTIFY PLAYER');
+      return;
+    }
     ipodPlaying = !ipodPlaying;
     if (ipodPlaying) {
       let step = 0;
       clearInterval(ipodTimer);
       ipodTimer = setInterval(() => {
-        const cur = IPOD_TRACKS[ipodIdx];
+        const active = IPOD_TRACKS[ipodIdx];
         ipodPct = (ipodPct + 3) % 100;
         ipodProgressEl.style.width = `${ipodPct}%`;
-        if (soundEnabled) playPluck(cur.notes[step % cur.notes.length], 0.42);
+        if (soundEnabled) playPluck(active.notes[step % active.notes.length], 0.42);
         const s = strings[step % strings.length];
         if (s) pluckString(s, vw * 0.45 + step * 30, 0.28, false);
         step++;
@@ -1377,7 +1390,7 @@
     const unit = units[name];
     isTransitioningArtifact = true;
 
-    if (name === 'ipod') stopIpod();
+    if (name === 'ipod') stopIpod(true);
     medalCoin.classList.remove('is-flipped');
     badgeFlipper.classList.remove('is-flipped');
     unit.classList.remove('is-ready', 'is-booting', 'is-unfolded', 'is-open');
