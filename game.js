@@ -159,11 +159,15 @@
     canvas.style.height = `${vh}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    mac.w = Math.min(64, Math.max(48, vw * 0.06));
+    mac.w = Math.min(64, Math.max(44, vw * 0.068));
     mac.h = mac.w * 0.7;
     mac.x = vw * 0.5;
-    mac.y = vh * 0.74;
-    ball.r = vw < 600 ? 18 : 16;
+    mac.y = vh * (vh < 640 ? 0.78 : 0.74);
+    ball.r = vw < 520 ? 16 : vw < 900 ? 17 : 16;
+    ball.tx = Math.max(ball.r, Math.min(vw - ball.r, ball.tx || vw * 0.5));
+    ball.ty = Math.max(ball.r, Math.min(vh - ball.r, ball.ty || vh * 0.56));
+    ball.x = Math.max(ball.r, Math.min(vw - ball.r, ball.x || vw * 0.5));
+    ball.y = Math.max(ball.r, Math.min(vh - ball.r, ball.y || vh * 0.56));
   }
 
   function resetRun() {
@@ -171,7 +175,7 @@
     score = 0;
     level = 1;
     scrollDist = 0;
-    baseSpeed = 128;
+    baseSpeed = vw < 520 ? 116 : 128;
     waveCount = 0;
     hitStopFrames = 0;
     shakeAmp = 0;
@@ -183,7 +187,7 @@
     currentWaveName = 'WAVE 01';
 
     mac.x = vw * 0.5;
-    mac.y = vh * 0.74;
+    mac.y = vh * (vh < 640 ? 0.78 : 0.74);
     mac.bobPhase = 0;
 
     ball.x = vw * 0.5;
@@ -196,13 +200,14 @@
     ball.vy = 0;
     ball.trail = [];
 
+    overlay.classList.remove('is-game-over');
     overPanel.classList.remove('is-shown');
     overBestBadge.classList.remove('is-shown');
     updateHud();
 
     // Immediately drop an approachable first wave so action starts right away!
     spawnWave(0, -140);
-    nextWaveY = 390;
+    nextWaveY = Math.max(320, Math.min(440, vh * 0.5));
   }
 
   function updateHud() {
@@ -500,11 +505,10 @@
 
       const hitX = cx + wx;
       const hitY = cy + wy;
-      if (speed > 8) {
-        spawnSparks(hitX, hitY, speed > 22 ? 10 : 5, ob.accent);
-        shakeAmp = Math.min(9, shakeAmp + speed * 0.14);
-        if (speed > 26 && hitStopFrames === 0) hitStopFrames = 2;
-        playThwack(Math.min(1, speed / 34));
+      if (speed > 10) {
+        spawnSparks(hitX, hitY, speed > 28 ? 8 : 4, ob.accent);
+        shakeAmp = Math.min(6, shakeAmp + speed * 0.075);
+        playThwack(Math.min(1, speed / 36));
       }
     } else {
       // Static spike wall: push sparks back softly
@@ -547,12 +551,9 @@
     if (isOver) {
       glitchFlash *= 0.9;
       shakeAmp *= 0.85;
+      // Gently clear trail so the frozen screen stays clean under the Game Over card
+      if (ball.trail.length > 0 && Math.random() < 0.35) ball.trail.pop();
       updateSparks();
-      return;
-    }
-
-    if (hitStopFrames > 0) {
-      hitStopFrames--;
       return;
     }
 
@@ -563,7 +564,7 @@
     const nextLevel = 1 + Math.floor(score / 120);
     if (nextLevel > level) {
       level = nextLevel;
-      baseSpeed = Math.min(340, 128 + (level - 1) * 18);
+      baseSpeed = Math.min(vw < 520 ? 290 : 340, (vw < 520 ? 116 : 128) + (level - 1) * 18);
       playLevelUp();
     }
     if (Math.floor(score) > bestScore) {
@@ -580,20 +581,29 @@
     }
 
     mac.bobPhase += dt * 3.1;
-    mac.y = vh * 0.74 + Math.sin(mac.bobPhase) * 4.5;
+    mac.y = vh * (vh < 640 ? 0.78 : 0.74) + Math.sin(mac.bobPhase) * 4.5;
 
-    // Instant crisp squash-ball follow with sub-stepped swept collision checks (no tunneling!)
+    // Silky butter-smooth squash ball follow (eliminates pointer jitter & teleport spikes!)
     ball.px = ball.x;
     ball.py = ball.y;
-    const moveDx = ball.tx - ball.x;
-    const moveDy = ball.ty - ball.y;
+    const follow = 0.48;
+    const rawDx = (ball.tx - ball.x) * follow;
+    const rawDy = (ball.ty - ball.y) * follow;
+    // Clamp max single-tick travel so wild trackpad flicks stay controllable & smooth
+    const rawDist = Math.hypot(rawDx, rawDy);
+    const maxStep = 64;
+    const stepScale = rawDist > maxStep ? maxStep / rawDist : 1;
+    const moveDx = rawDx * stepScale;
+    const moveDy = rawDy * stepScale;
     const moveDist = Math.hypot(moveDx, moveDy);
     ball.vx = moveDx / dt;
     ball.vy = moveDy / dt;
 
-    const subSteps = Math.max(1, Math.min(10, Math.ceil(moveDist / 10)));
+    const subSteps = Math.max(1, Math.min(8, Math.ceil(moveDist / 10)));
     const svx = moveDx / subSteps;
     const svy = moveDy / subSteps;
+    // Track obstacles already impulse-struck this tick so fast sweeps never stack 8x knockback!
+    const struckThisTick = new Set();
 
     for (let s = 1; s <= subSteps; s++) {
       const bx = ball.px + svx * s;
@@ -601,11 +611,15 @@
 
       for (let i = 0; i < obstacles.length; i++) {
         const ob = obstacles[i];
+        if (struckThisTick.has(ob)) continue;
+
+        let hit = false;
         if (ob.shape === 'rect' || ob.shape === 'spikewall') {
-          resolveBallVsOBB(ob, ob.x, ob.y, ob.w, ob.h, ob.angle, bx, by, moveDx, moveDy, false);
+          hit = resolveBallVsOBB(ob, ob.x, ob.y, ob.w, ob.h, ob.angle, bx, by, moveDx, moveDy, false);
         } else if (ob.shape === 'cross') {
-          resolveBallVsOBB(ob, ob.x, ob.y, ob.armLen * 2, ob.armThick, ob.angle, bx, by, moveDx, moveDy, true);
-          resolveBallVsOBB(ob, ob.x, ob.y, ob.armThick, ob.armLen * 2, ob.angle, bx, by, moveDx, moveDy, true);
+          hit =
+            resolveBallVsOBB(ob, ob.x, ob.y, ob.armLen * 2, ob.armThick, ob.angle, bx, by, moveDx, moveDy, true) ||
+            resolveBallVsOBB(ob, ob.x, ob.y, ob.armThick, ob.armLen * 2, ob.angle, bx, by, moveDx, moveDy, true);
         } else if (ob.shape === 'circle') {
           const dx = bx - ob.x;
           const dy = by - ob.y;
@@ -616,23 +630,25 @@
             const ny = dy / dist;
             const overlap = minD - dist;
             const spd = Math.hypot(moveDx, moveDy);
-            const push = (5.4 + Math.min(26, spd * 0.8)) / ob.mass;
-            ob.vx += -nx * push + moveDx * 0.48 / ob.mass;
-            ob.vy += -ny * push + moveDy * 0.48 / ob.mass;
+            const push = (5.0 + Math.min(20, spd * 0.62)) / ob.mass;
+            ob.vx += -nx * push + moveDx * 0.34 / ob.mass;
+            ob.vy += -ny * push + moveDy * 0.34 / ob.mass;
             ob.x -= nx * overlap;
             ob.y -= ny * overlap;
             ob.flash = 1.0;
-            if (spd > 6) {
+            if (spd > 8) {
               spawnSparks(ob.x + nx * ob.r, ob.y + ny * ob.r, 5, ob.accent);
-              playThwack(Math.min(1, spd / 32));
+              playThwack(Math.min(1, spd / 34));
             }
+            hit = true;
           }
         }
+        if (hit) struckThisTick.add(ob);
       }
     }
 
-    ball.x = ball.tx;
-    ball.y = ball.ty;
+    ball.x = ball.px + moveDx;
+    ball.y = ball.py + moveDy;
     ball.trail.unshift({ x: ball.x, y: ball.y });
     if (ball.trail.length > 10) ball.trail.pop();
 
@@ -870,6 +886,8 @@
     spawnSparks(mac.x, mac.y, 34, true);
     playCrash();
 
+    // Immediately restore crisp usable cursor so player can click Retry / Back effortlessly!
+    overlay.classList.add('is-game-over');
     overTitle.textContent = `MAC DAMAGED // LEVEL ${String(level).padStart(2, '0')}`;
     overStats.textContent = `SCORE: ${String(Math.floor(score)).padStart(4, '0')} | BEST: ${String(bestScore).padStart(4, '0')}`;
     overBestBadge.classList.toggle('is-shown', newBestFlag);
@@ -1124,7 +1142,7 @@
   function setTargetFromPointer(clientX, clientY, touchMode = false) {
     ball.tx = Math.max(ball.r, Math.min(vw - ball.r, clientX));
     // Offset above thumb on mobile touch so finger never blocks incoming bars or MacBook
-    const yOff = touchMode ? -64 : 0;
+    const yOff = touchMode ? -72 : 0;
     ball.ty = Math.max(ball.r, Math.min(vh - ball.r, clientY + yOff));
   }
 
@@ -1168,7 +1186,7 @@
     isOpen = false;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
-    overlay.classList.remove('is-open');
+    overlay.classList.remove('is-open', 'is-game-over');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('in-game');
     document.body.classList.remove('is-modal-open');

@@ -1670,6 +1670,17 @@ body.in-game .custom-cursor {
   touch-action: none;
 }
 
+/* Restore crisp native pointer immediately when player dies or hovers controls */
+.game-overlay.is-game-over,
+.game-overlay.is-game-over #game-canvas,
+.game-overlay.is-game-over .game-over-panel {
+  cursor: auto !important;
+}
+
+.game-overlay.is-game-over button {
+  cursor: pointer !important;
+}
+
 .game-scanlines {
   position: fixed;
   inset: 0;
@@ -1853,5 +1864,12 @@ body.in-game .custom-cursor {
 }
 
 @media (max-width: 600px) {
+  .game-hud { gap: 8px; }
+  .game-hud-tl { max-width: 58vw; gap: 10px; }
+  .gh-block strong { font-size: 13px; }
   .game-wave-tag { display: none; }
+  .game-btn { padding: 5px 8px; font-size: 9px; }
+  .game-over-panel { padding: 22px 16px; width: 92vw; }
+  .go-actions { width: 100%; flex-direction: column; }
+  .game-action { width: 100%; }
 }
