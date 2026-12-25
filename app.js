@@ -13,17 +13,35 @@
   const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Normalized coords measured from assets/hero-pixel-sun.png (1277 x 800)
-  const HERO_NAT_W = 1277;
-  const HERO_NAT_H = 800;
-  const OBJ_POS_X = 0.5;
-  const OBJ_POS_Y = 0.5;
-
-  const HOTSPOTS_NORM = {
-    sun: { nx: 0.502, ny: 0.326, wFrac: 0.088, hFrac: 0.14 },
-    head: { nx: 0.358, ny: 0.278, wFrac: 0.105, hFrac: 0.165 },
-    bag: { nx: 0.276, ny: 0.435, wFrac: 0.075, hFrac: 0.20 },
+  // Responsive <picture> hero configs matching exact media query (<=768px mobile vs >=769px desktop)
+  const HERO_CONFIGS = {
+    mobile: {
+      natW: 756,
+      natH: 1344,
+      posX: 0.5,
+      posY: 0.5,
+      hotspots: {
+        sun: { nx: 0.501, ny: 0.514, wFrac: 0.14, hFrac: 0.085 },
+        head: { nx: 0.358, ny: 0.495, wFrac: 0.14, hFrac: 0.088 },
+        bag: { nx: 0.278, ny: 0.556, wFrac: 0.115, hFrac: 0.095 },
+      },
+    },
+    desktop: {
+      natW: 1277,
+      natH: 800,
+      posX: 0.18,
+      posY: 0.60,
+      hotspots: {
+        sun: { nx: 0.502, ny: 0.326, wFrac: 0.088, hFrac: 0.14 },
+        head: { nx: 0.358, ny: 0.278, wFrac: 0.105, hFrac: 0.165 },
+        bag: { nx: 0.276, ny: 0.435, wFrac: 0.075, hFrac: 0.20 },
+      },
+    },
   };
+
+  function getActiveHeroConfig() {
+    return window.innerWidth <= 768 ? HERO_CONFIGS.mobile : HERO_CONFIGS.desktop;
+  }
 
   // DOM References
   const htmlEl = document.documentElement;
@@ -361,42 +379,48 @@
   }
 
   // ==========================================================================
-  // RESPONSIVE IMAGE-BOX FRAMING
-  // Full-bleed cover everywhere landscape/tablet (no weird letterbox bars!);
-  // clean centered contain ONLY on tall portrait phones (< 0.72 ratio) so head+feet+sun all stay visible.
+  // RESPONSIVE <picture> FULL-BLEED COVER FRAMING
+  // Zero letterboxing on BOTH mobile (assets/hero-mobile.png, center)
+  // AND desktop (assets/hero-pixel-sun.png, 18% 60%)!
   // ==========================================================================
   function getSceneMetrics() {
-    const aspect = vw / Math.max(1, vh);
-    const useCover = aspect >= 0.72;
-    const scale = useCover
-      ? Math.max(vw / HERO_NAT_W, vh / HERO_NAT_H)
-      : Math.min(vw / HERO_NAT_W, vh / HERO_NAT_H);
-
-    // Slight gentle horizontal bias keeps the entire figure on the left & sun breathing on the right
-    const drawW = HERO_NAT_W * scale;
-    const drawH = HERO_NAT_H * scale;
-    const posX = useCover ? (aspect < 1.15 ? 0.16 : 0.24) : 0.5;
-    const posY = useCover ? 0.58 : 0.48;
-    const offX = (vw - drawW) * posX;
-    const offY = (vh - drawH) * posY;
-    return { useCover, scale, drawW, drawH, offX, offY };
+    const cfg = getActiveHeroConfig();
+    const scale = Math.max(vw / cfg.natW, vh / cfg.natH);
+    const drawW = cfg.natW * scale;
+    const drawH = cfg.natH * scale;
+    const offX = (vw - drawW) * cfg.posX;
+    const offY = (vh - drawH) * cfg.posY;
+    return { cfg, scale, drawW, drawH, offX, offY };
   }
 
   function layoutHotspots() {
     const m = getSceneMetrics();
+    const hs = m.cfg.hotspots;
+
     heroSceneBox.style.left = `${m.offX.toFixed(1)}px`;
     heroSceneBox.style.top = `${m.offY.toFixed(1)}px`;
     heroSceneBox.style.width = `${m.drawW.toFixed(1)}px`;
     heroSceneBox.style.height = `${m.drawH.toFixed(1)}px`;
 
+    // Apply exact % coordinates from active mobile or desktop config
+    const applyPct = (el, def) => {
+      el.style.left = `${(def.nx * 100).toFixed(2)}%`;
+      el.style.top = `${(def.ny * 100).toFixed(2)}%`;
+      el.style.width = `${(def.wFrac * 100).toFixed(2)}%`;
+      el.style.height = `${(def.hFrac * 100).toFixed(2)}%`;
+    };
+    applyPct(hsSun, hs.sun);
+    applyPct(hsHead, hs.head);
+    applyPct(hsBag, hs.bag);
+
     // Track exact resting viewport coords of Sun & Backpack for canvas FX and pan-to-center zoom
     sunPoint = {
-      x: m.offX + HOTSPOTS_NORM.sun.nx * m.drawW,
-      y: m.offY + HOTSPOTS_NORM.sun.ny * m.drawH,
+      x: m.offX + hs.sun.nx * m.drawW,
+      y: m.offY + hs.sun.ny * m.drawH,
     };
     bagPoint = {
-      x: m.offX + HOTSPOTS_NORM.bag.nx * m.drawW,
-      y: m.offY + HOTSPOTS_NORM.bag.ny * m.drawH,
+      x: m.offX + hs.bag.nx * m.drawW,
+      y: m.offY + hs.bag.ny * m.drawH,
     };
     heroMediaWrap.style.transformOrigin = '0 0';
   }

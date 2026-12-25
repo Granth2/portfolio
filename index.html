@@ -25,15 +25,19 @@
   <div class="scroll-track" id="scroll-track">
     <section class="hero-stage" id="hero-stage" aria-label="Granth Gupta hero">
       <div class="hero-media-wrap" id="hero-media-wrap">
-        <!-- Single shared image-coordinate container: image, bloom & hotspots stay locked 1:1 on EVERY breakpoint -->
+        <!-- Single shared image-coordinate container: <picture> & hotspots stay locked 1:1 on EVERY breakpoint -->
         <div class="hero-scene-box" id="hero-scene-box">
-          <img
-            src="assets/hero-pixel-sun.png"
-            alt="Granth Gupta in a Kamehameha pose cupping a glowing red-orange sun before a blue-and-green pixel-art mountain slope"
-            class="hero-photo"
-            id="hero-photo"
-            draggable="false"
-          />
+          <picture class="hero-picture" id="hero-picture">
+            <source media="(max-width: 768px)" srcset="assets/hero-mobile.png" />
+            <source media="(min-width: 769px)" srcset="assets/hero-pixel-sun.png" />
+            <img
+              src="assets/hero-pixel-sun.png"
+              alt="Granth Gupta in a Kamehameha pose cupping a glowing red-orange sun before a blue-and-green pixel-art mountain slope"
+              class="hero-photo"
+              id="hero-photo"
+              draggable="false"
+            />
+          </picture>
 
           <!-- 3 Clean Interactive Hotspot Zones locked in exact image % coordinates -->
           <div class="hotspot-layer" id="hotspot-layer">
