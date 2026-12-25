@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GRANTH GUPTA — Holding the Sun // 2026</title>
+  <meta name="description" content="Interactive portfolio of Granth Gupta — software engineering, combat sports, squash, guitar, and public speaking." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ultra-faint CRT scanlines + subtle pixel-grid shimmer (pointer-events: none) -->
+  <div class="overlay-pixel-grid" aria-hidden="true"></div>
+  <div class="overlay-grain" aria-hidden="true"></div>
+  <div class="overlay-scanlines" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       PART 1, 2 & 3: 300vh SCROLL TRACK + STICKY FULL-VIEWPORT HERO
+       0–35% Digest & Charge  |  35–75% Zoom to Bag  |  75–100% Unzip & Spill
+       ====================================================================== -->
+  <div class="scroll-track" id="scroll-track">
+    <section class="hero-stage" id="hero-stage" aria-label="Granth Gupta hero">
+      <div class="hero-media-wrap" id="hero-media-wrap">
+        <img
+          src="assets/hero-pixel-sun.png"
+          alt="Granth Gupta in a Kamehameha pose cupping a glowing red-orange sun before a blue-and-green pixel-art mountain slope"
+          class="hero-photo"
+          id="hero-photo"
+          draggable="false"
+        />
+        <!-- Dynamic warm light bloom washing right across the pixel sky & mountain ridges -->
+        <div class="hero-sun-bloom" id="hero-sun-bloom" aria-hidden="true"></div>
+        <div class="hero-vignette" id="hero-vignette" aria-hidden="true"></div>
+      </div>
+
+      <!-- Subtle foreground atmosphere + pine-shudder rim layer -->
+      <div class="hero-sky-flash" id="hero-sky-flash" aria-hidden="true"></div>
+
+      <!-- Transparent canvas aligned directly over the world for stars, mist, wind, dust, embers, sonar & beam blast -->
+      <canvas id="sun-canvas" aria-hidden="true"></canvas>
+
+      <!-- Bloom flash overlay on beam blast -->
+      <div class="beam-flash" id="beam-flash" aria-hidden="true"></div>
+
+      <!-- 3 Clean Interactive Hotspot Zones (positioned precisely via object-cover projection math) -->
+      <div class="hotspot-layer" id="hotspot-layer">
+        <!-- 1. Head / Silhouette Hotspot -->
+        <button
+          type="button"
+          class="hotspot hs-head"
+          id="hs-head"
+          aria-label="Inspect Granth Gupta identity"
+        >
+          <span class="hs-corners" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="hs-hud hs-hud-head" aria-hidden="true">
+            <span class="hh-top"><span class="hh-dot"></span> ID VERIFIED <strong>[OWNER]</strong></span>
+            <span class="hh-name">GRANTH GUPTA</span>
+            <span class="hh-sub">COMBAT • SQUASH • GUITAR • SPEAKING</span>
+          </span>
+        </button>
+
+        <!-- 2. Glowing Sun Hotspot -->
+        <button
+          type="button"
+          class="hotspot hs-sun"
+          id="hs-sun"
+          aria-label="Solar core — hover to charge energy and click to fire beam"
+        >
+          <span class="hs-sun-ring" aria-hidden="true"></span>
+          <span class="hs-hud hs-hud-sun" id="hud-sun-label" aria-hidden="true">
+            <span class="hh-top"><span class="hh-dot"></span> SOLAR_CORE // <strong id="charge-readout">IDLE</strong></span>
+            <span class="hh-sub">CLICK TO CHARGE &amp; FIRE</span>
+          </span>
+        </button>
+
+        <!-- 3. Light Grey Backpack Hotspot (subtle pulsing dotted reticle) -->
+        <button
+          type="button"
+          class="hotspot hs-bag"
+          id="hs-bag"
+          aria-label="Kit bag — scroll down or click to open portfolio contents"
+        >
+          <span class="hs-bag-pulse" id="hs-bag-pulse" aria-hidden="true"></span>
+          <span class="hs-bag-tag" aria-hidden="true">KIT_BAG</span>
+          <span class="hs-hud hs-hud-bag" aria-hidden="true">
+            <span class="hh-top"><span class="hh-dot"></span> OBJ: <strong>KIT_BAG</strong></span>
+            <span class="hh-sub">SCROLL OR CLICK TO OPEN</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Subtle Zipper Seam Overlay during Unzip & Spill Transition -->
+      <div class="zipper-veil" id="zipper-veil" aria-hidden="true">
+        <div class="zip-half zip-top"></div>
+        <div class="zip-half zip-bottom"></div>
+        <div class="zip-teeth" id="zip-teeth"></div>
+      </div>
+
+      <!-- Minimal Hero Corner Chrome -->
+      <header class="corner corner-tl hero-chrome">
+        <div class="index-row">
+          <span class="mono-strong">GG — 2026</span>
+          <span class="sep">//</span>
+          <span>PUNE</span>
+        </div>
+        <div class="mic-live-hero" aria-label="Mic live indicator">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>MIC LIVE</span>
+        </div>
+      </header>
+
+      <div class="corner corner-tr hero-chrome">
+        <button
+          type="button"
+          class="chrome-btn interactive-target"
+          id="sound-toggle"
+          aria-pressed="false"
+          data-cursor="AUDIO"
+        >
+          <span>SOUND</span>
+          <span class="state-bracket">[<span id="sound-state">OFF</span>]</span>
+        </button>
+        <button
+          type="button"
+          class="chrome-btn interactive-target"
+          id="invert-toggle"
+          aria-pressed="false"
+          data-cursor="INVERT"
+        >
+          <span class="invert-swatch" aria-hidden="true"></span>
+          <span>INVERT</span>
+        </button>
+      </div>
+
+      <div class="corner corner-bl hero-chrome scroll-hint-wrap">
+        <span class="scroll-hint" id="scroll-hint">SCROLL ↓ TO DIGEST</span>
+      </div>
+
+      <!-- Bottom-Center Paced Digest Progress Indicator (0–35% phase) -->
+      <div class="digest-bar-wrap hero-chrome" id="digest-bar-wrap" aria-hidden="true">
+        <span class="digest-label" id="digest-label">DIGESTING... 00%</span>
+        <div class="digest-track">
+          <span class="digest-fill" id="digest-fill"></span>
+        </div>
+      </div>
+
+      <div class="corner corner-br hero-chrome">
+        <button type="button" class="action-btn interactive-target" id="open-bag-btn" data-cursor="UNZIP">
+          <span>[ OPEN BAG <span class="arrow-shift">↘</span> ]</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================================================
+       PART 3 & 4: UNPACKED BAG FLAT-LAY (MATTE PAPER #F3F2EE)
+       ====================================================================== -->
+  <section class="bag-stage" id="bag-stage" aria-label="Unpacked kit bag portfolio contents" aria-hidden="true">
+    <!-- Background canvas inside bag flat-lay: faint dot grid + 6 interactive guitar strings + squash lines -->
+    <canvas id="bag-canvas" aria-hidden="true"></canvas>
+
+    <!-- Bag Top Chrome -->
+    <div class="bag-chrome bag-tl">
+      <button type="button" class="action-btn pack-btn interactive-target" id="pack-bag-btn" data-cursor="PACK">
+        <span>[ <span class="arrow-back">←</span> PACK BAG ]</span>
+      </button>
+      <div class="bag-meta">
+        <span class="mono-strong">KIT_BAG // UNPACKED</span>
+        <span class="bag-sub">SELECT ANY ITEM TO INSPECT</span>
+      </div>
+    </div>
+
+    <div class="bag-chrome bag-tr">
+      <button
+        type="button"
+        class="chrome-btn interactive-target"
+        id="bag-sound-toggle"
+        aria-pressed="false"
+        data-cursor="AUDIO"
+      >
+        <span>SOUND</span>
+        <span class="state-bracket">[<span id="bag-sound-state">OFF</span>]</span>
+      </button>
+      <button
+        type="button"
+        class="chrome-btn interactive-target"
+        id="bag-invert-toggle"
+        aria-pressed="false"
+        data-cursor="INVERT"
+      >
+        <span class="invert-swatch" aria-hidden="true"></span>
+        <span>INVERT</span>
+      </button>
+    </div>
+
+    <!-- Subtle Desk Index Heading -->
+    <div class="bag-header" aria-hidden="true">
+      <span class="bh-kicker">GG — ARCHIVE // FLAT-LAY</span>
+      <h2 class="bh-title">GRANTH GUPTA</h2>
+      <p class="bh-sub">COMBAT &bull; SQUASH &bull; GUITAR &bull; SPEAKING &bull; ENGINEERING</p>
+    </div>
+
+    <!-- Unpacked Interactive Flat-Lay Items -->
+    <div class="flatlay-desk" id="flatlay-desk">
+      <!-- 1. MacBook (Projects) -->
+      <button
+        type="button"
+        class="desk-obj obj-mac interactive-target"
+        data-artifact="mac"
+        data-cursor="PROJECTS"
+        style="--spill-delay: 0.06s; --rest-rot: -4deg;"
+        aria-label="Open MacBook — Projects directory"
+      >
+        <img src="assets/mac.png" alt="Halftone MacBook Pro" class="desk-img" draggable="false" />
+        <span class="desk-label"><span>01</span> PROJECTS // MACBOOK</span>
+      </button>
+
+      <!-- 2. iPod Classic (Music) -->
+      <button
+        type="button"
+        class="desk-obj obj-ipod interactive-target"
+        data-artifact="ipod"
+        data-cursor="MUSIC"
+        style="--spill-delay: 0.14s; --rest-rot: 8deg;"
+        aria-label="Open iPod Classic — Music and guitar riffs"
+      >
+        <img src="assets/ipod.png" alt="Halftone iPod Classic" class="desk-img" draggable="false" />
+        <span class="desk-label"><span>02</span> MUSIC // IPOD</span>
+      </button>
+
+      <!-- 3. Medal (Achievements) -->
+      <button
+        type="button"
+        class="desk-obj obj-medal interactive-target"
+        data-artifact="medal"
+        data-cursor="HONORS"
+        style="--spill-delay: 0.22s; --rest-rot: -7deg;"
+        aria-label="Inspect Medal — Achievements dossier"
+      >
+        <img src="assets/medal.png" alt="Halftone athletic championship medal" class="desk-img" draggable="false" />
+        <span class="desk-label"><span>03</span> HONORS // MEDAL</span>
+      </button>
+
+      <!-- 4. Folded Piece of Paper (Languages & Skills) -->
+      <button
+        type="button"
+        class="desk-obj obj-paper interactive-target"
+        data-artifact="paper"
+        data-cursor="SKILLS"
+        style="--spill-delay: 0.18s; --rest-rot: 6deg;"
+        aria-label="Unfold paper note — Languages and skills"
+      >
+        <img src="assets/paper.png" alt="Halftone folded archival paper" class="desk-img" draggable="false" />
+        <span class="desk-label"><span>04</span> SKILLS // NOTES</span>
+      </button>
+
+      <!-- 5. Orange Guitar Pick (#FF3B00) -->
+      <button
+        type="button"
+        class="desk-obj obj-pick interactive-target"
+        id="guitar-pick"
+        data-cursor="SOUND"
+        style="--spill-delay: 0.28s; --rest-rot: -20deg;"
+        aria-label="Orange guitar pick — spins 360 and toggles sound"
+      >
+        <svg viewBox="0 0 64 74" class="pick-svg" aria-hidden="true">
+          <path
+            d="M32 4C49 4 60 13 60 28C60 44 43 63 32 71C21 63 4 44 4 28C4 13 15 4 32 4Z"
+            fill="#FF3B00"
+            stroke="#111111"
+            stroke-width="2"
+          />
+          <path d="M17 20C22 15 27 13 32 13C37 13 42 15 47 20" fill="none" stroke="rgba(243,242,238,0.65)" stroke-width="1.5" stroke-dasharray="2 3" />
+          <text x="32" y="38" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#F3F2EE" letter-spacing="1">GG</text>
+          <text x="32" y="48" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.5" fill="rgba(243,242,238,0.85)">.88</text>
+        </svg>
+        <span class="desk-label"><span>05</span> SOUND PICK</span>
+      </button>
+
+      <!-- 6. Squash Ball (Wall Bounce Rally) -->
+      <button
+        type="button"
+        class="desk-obj obj-squash interactive-target"
+        id="squash-ball"
+        data-cursor="RALLY"
+        style="--spill-delay: 0.34s; --rest-rot: 0deg;"
+        aria-label="Double-dot squash ball — click to rally"
+      >
+        <span class="squash-sphere" id="squash-sphere" aria-hidden="true">
+          <span class="squash-dot squash-dot-1"></span>
+          <span class="squash-dot squash-dot-2"></span>
+        </span>
+        <span class="desk-label"><span>06</span> SQUASH BALL</span>
+      </button>
+
+      <!-- 7. Press / Speaker Lanyard (Contact) -->
+      <button
+        type="button"
+        class="desk-obj obj-lanyard interactive-target"
+        data-artifact="lanyard"
+        data-cursor="CONTACT"
+        style="--spill-delay: 0.26s; --rest-rot: 5deg;"
+        aria-label="Open press and speaker lanyard — contact details"
+      >
+        <span class="mini-lanyard-strap" aria-hidden="true"></span>
+        <span class="mini-lanyard-clip" aria-hidden="true"></span>
+        <span class="mini-lanyard-card" aria-hidden="true">
+          <span class="mlc-hole"></span>
+          <span class="mlc-kicker">PRESS // SPKR</span>
+          <span class="mlc-name">GG</span>
+          <span class="mlc-bar"></span>
+        </span>
+        <span class="desk-label"><span>07</span> CONTACT // PASS</span>
+      </button>
+    </div>
+
+    <footer class="bag-footer">
+      <span>GITHUB: <a href="https://github.com/Granth2" target="_blank" rel="noopener noreferrer" class="foot-link interactive-target" data-cursor="GITHUB">github.com/Granth2 ↗</a></span>
+      <span>SCROLL ↑ OR ESC TO RETURN</span>
+    </footer>
+  </section>
+
+  <!-- ======================================================================
+       BESPOKE 3D ARTIFACT INSPECTION STAGE (Reverse close on [×] / ESC / Outside)
+       ====================================================================== -->
+  <div class="artifact-overlay" id="artifact-overlay" aria-hidden="true">
+    <div class="artifact-backdrop" id="artifact-backdrop"></div>
+    <div class="artifact-spotlight" aria-hidden="true"></div>
+
+    <button type="button" class="artifact-close interactive-target" id="artifact-close" data-cursor="CLOSE">
+      [ × ] ESC
+    </button>
+
+    <!-- 1. MACBOOK: 3D Lid Flip & Boot -->
+    <section class="artifact-unit unit-mac" id="unit-mac" role="dialog" aria-modal="true" aria-label="MacBook Projects">
+      <div class="mac-rig">
+        <div class="mac-lid-pivot">
+          <div class="mac-lid-shell">
+            <div class="mac-lid-back">
+              <img src="assets/mac.png" alt="" class="mac-lid-img" />
+            </div>
+            <div class="mac-screen-bezel">
+              <div class="mac-cam" aria-hidden="true"></div>
+              <div class="mac-display">
+                <div class="mac-boot-screen">
+                  <div class="boot-line">GRANTH_OS BIOS v2.06 // ARCHIVE NODE</div>
+                  <div class="boot-line">MOUNTING GITHUB.COM/GRANTH2 ....... OK</div>
+                  <div class="boot-line">LOADING PROJECT INDEX ............. OK</div>
+                  <div class="boot-line accent-boot">BOOTING GRANTH_OS... <span class="boot-cursor">▌</span></div>
+                </div>
+                <div class="mac-os-ui">
+                  <div class="mac-topbar">
+                    <span>GRANTH_OS // /PROJECTS</span>
+                    <a href="https://github.com/Granth2" target="_blank" rel="noopener noreferrer" class="mac-gh-link interactive-target" data-cursor="GITHUB">GITHUB.COM/GRANTH2 ↗</a>
+                  </div>
+                  <div class="mac-dir-grid">
+                    <ul class="mac-file-list">
+                      <li><button type="button" class="mac-file is-selected" data-proj="civicsync">▸ CivicSync_AP_2026/</button></li>
+                      <li><button type="button" class="mac-file" data-proj="de">▸ DE_Project_2026/</button></li>
+                      <li><button type="button" class="mac-file" data-proj="harness">▸ ai_harness/</button></li>
+                      <li><button type="button" class="mac-file" data-proj="nsdark">▸ Newton_School_Dark/</button></li>
+                      <li><button type="button" class="mac-file" data-proj="retrocrt">▸ Retro_CRT_Ext/</button></li>
+                    </ul>
+                    <div class="mac-inspector">
+                      <div>
+                        <div class="mi-title" id="mi-title">CivicSync_AP_2026</div>
+                        <div class="mi-stack" id="mi-stack">PYTHON // FASTAPI // POSTGRESQL // JS</div>
+                        <p class="mi-desc" id="mi-desc">Civic issue reporting and triage pipeline built for public infrastructure workflows.</p>
+                      </div>
+                      <div class="mi-bottom">
+                        <span class="mi-meta" id="mi-meta">REPO // github.com/Granth2</span>
+                        <a href="https://github.com/Granth2" target="_blank" rel="noopener noreferrer" class="mi-open interactive-target" id="mi-link" data-cursor="OPEN">OPEN REPO ↗</a>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mac-prompt">granth@pune:~$ ls -la ./projects <span class="boot-cursor">▌</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mac-base">
+          <div class="mac-kb-well" aria-hidden="true"></div>
+          <div class="mac-trackpad" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. IPOD CLASSIC: Slide-Up Click-Wheel & Screen Wake -->
+    <section class="artifact-unit unit-ipod" id="unit-ipod" role="dialog" aria-modal="true" aria-label="iPod Classic Music">
+      <div class="ipod-body">
+        <div class="ipod-screen-frame">
+          <div class="ipod-lcd">
+            <div class="ipod-lcd-header">
+              <span id="ipod-play-indicator">▮▮</span>
+              <span>GRANTH.POD</span>
+              <span aria-hidden="true">■■□</span>
+            </div>
+            <ul class="ipod-tracks" id="ipod-tracks"></ul>
+            <div class="ipod-nowplaying">
+              <div class="ipod-np-title" id="ipod-np-title">Drop-D Riff Sketch</div>
+              <div class="ipod-np-bar"><span id="ipod-progress"></span></div>
+              <div class="ipod-np-meta" id="ipod-np-meta">00:42 // GUITAR CLIP</div>
+            </div>
+          </div>
+        </div>
+        <div class="ipod-wheel-wrap">
+          <div class="ipod-wheel" id="ipod-wheel">
+            <button type="button" class="wheel-btn wheel-menu" id="wheel-prev-top" aria-label="Previous">MENU</button>
+            <button type="button" class="wheel-btn wheel-prev" id="wheel-prev" aria-label="Previous track">◂◂</button>
+            <button type="button" class="wheel-btn wheel-next" id="wheel-next" aria-label="Next track">▸▸</button>
+            <button type="button" class="wheel-btn wheel-play" id="wheel-play" aria-label="Play or pause">▸▮▮</button>
+            <button type="button" class="wheel-center" id="wheel-center" aria-label="Play or pause"></button>
+          </div>
+          <span class="ipod-hint">WHEEL // SCROLL OR CLICK</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MEDAL: Pendulum Swing, 180° Flip & Spotlight -->
+    <section class="artifact-unit unit-medal" id="unit-medal" role="dialog" aria-modal="true" aria-label="Achievements Medal">
+      <div class="medal-pendulum">
+        <div class="medal-ribbon" aria-hidden="true"></div>
+        <div class="medal-clasp" aria-hidden="true"></div>
+        <div class="medal-coin-stage">
+          <div class="medal-coin" id="medal-coin">
+            <div class="medal-face medal-front">
+              <img src="assets/medal.png" alt="Front of championship medal" class="medal-front-img" draggable="false" />
+            </div>
+            <div class="medal-face medal-back">
+              <div class="medal-engraving">
+                <div class="me-kicker">DOSSIER // HONORS</div>
+                <div class="me-rule"></div>
+                <ul class="me-list">
+                  <li><strong>COMBAT SPORTS</strong><span>Striking, sparring &amp; ring discipline</span></li>
+                  <li><strong>SQUASH</strong><span>Competitive matchplay &amp; court craft</span></li>
+                  <li><strong>MLH HACKATHON</strong><span>Builder recognition &amp; shipped sprint</span></li>
+                  <li><strong>PUBLIC SPEAKING</strong><span>Tech talks, demos &amp; stage presenting</span></li>
+                </ul>
+                <div class="me-stamp">GG — PUNE // 2026</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="artifact-action-btn interactive-target" id="medal-flip-btn" data-cursor="FLIP">
+        [ FLIP FACE ↻ ]
+      </button>
+    </section>
+
+    <!-- 4. FOLDED PAPER: Multi-Stage 3D Origami Unfold -->
+    <section class="artifact-unit unit-paper" id="unit-paper" role="dialog" aria-modal="true" aria-label="Skills and Languages">
+      <div class="origami-sheet">
+        <div class="ori-flap ori-top">
+          <div class="ori-front ori-crease-tex">
+            <div class="sheet-kicker">SKILLS_SHEET // REV_2026</div>
+            <div class="sheet-grid-row">
+              <span class="sg-head">LANGUAGES</span>
+              <span class="sg-vals">Python 3 &bull; SQL &bull; JS &bull; HTML / CSS</span>
+            </div>
+          </div>
+          <div class="ori-back"></div>
+        </div>
+
+        <div class="ori-center ori-crease-tex">
+          <div class="sheet-grid-row">
+            <span class="sg-head">DATA &amp; DATABASES</span>
+            <span class="sg-vals">PostgreSQL &bull; MongoDB &bull; LeetCode: Granth_gupta</span>
+          </div>
+          <div class="sheet-rule"></div>
+          <div class="sheet-grid-row">
+            <span class="sg-head">PRESENCE</span>
+            <span class="sg-vals">Public Speaking &bull; Live Demos</span>
+          </div>
+        </div>
+
+        <div class="ori-flap ori-bottom">
+          <div class="ori-front ori-crease-tex">
+            <div class="sheet-grid-row">
+              <span class="sg-head">DISCIPLINES</span>
+              <span class="sg-vals">Combat Sports &bull; Squash &bull; Guitar</span>
+            </div>
+            <div class="sheet-foot">REF: GG_KIT.TXT // FOLDED ARCHIVE</div>
+          </div>
+          <div class="ori-back"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PRESS / SPEAKER LANYARD: Badge Flip -->
+    <section class="artifact-unit unit-lanyard" id="unit-lanyard" role="dialog" aria-modal="true" aria-label="Press Pass Contact">
+      <div class="lanyard-swing">
+        <div class="lanyard-big-strap" aria-hidden="true"></div>
+        <div class="lanyard-big-clip" aria-hidden="true"></div>
+        <div class="badge-flipper" id="badge-flipper">
+          <div class="badge-face badge-front">
+            <div class="bf-hole" aria-hidden="true"></div>
+            <div class="bf-top">PRESS // SPEAKER PASS</div>
+            <div class="bf-name">GRANTH<br />GUPTA</div>
+            <div class="bf-sub">ENGINEERING &bull; STAGE &bull; PUNE</div>
+            <div class="bf-barcode" aria-hidden="true"></div>
+            <div class="bf-id">ID: GG-2026-IND</div>
+          </div>
+          <div class="badge-face badge-back">
+            <div class="bf-hole" aria-hidden="true"></div>
+            <div class="bb-live"><span class="dot-live" aria-hidden="true"></span> MIC LIVE // DIRECT</div>
+            <div class="bb-title">CONTACT</div>
+            <button type="button" class="copy-email-btn interactive-target" id="copy-email-btn" data-email="hello@granthgupta.dev" data-cursor="COPY">
+              <span>hello@granthgupta.dev</span>
+              <strong id="copy-email-status">[COPY]</strong>
+            </button>
+            <div class="bb-links">
+              <a href="https://github.com/Granth2" target="_blank" rel="noopener noreferrer" class="bb-link interactive-target" data-cursor="GITHUB">
+                <span>GITHUB // Granth2</span><span>↗</span>
+              </a>
+              <a href="https://linkedin.com/in/granthgupta" target="_blank" rel="noopener noreferrer" class="bb-link interactive-target" data-cursor="LINKEDIN">
+                <span>LINKEDIN</span><span>↗</span>
+              </a>
+            </div>
+            <div class="bb-foot">SWING // ARCHIVE ACCESS 2026</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="artifact-action-btn interactive-target" id="lanyard-flip-btn" data-cursor="FLIP">
+        [ FLIP PASS ↻ ]
+      </button>
+    </section>
+  </div>
+
+  <!-- Transient status toast -->
+  <div class="status-toast" id="status-toast" role="status" aria-live="polite"></div>
+
+  <!-- Custom Retro Identifier Cursor (desktop fine pointer only) -->
+  <div class="custom-cursor" id="custom-cursor" aria-hidden="true">
+    <div class="cursor-reticle">
+      <span class="cr-corner cr-tl"></span>
+      <span class="cr-corner cr-tr"></span>
+      <span class="cr-corner cr-bl"></span>
+      <span class="cr-corner cr-br"></span>
+      <span class="cr-cross">+</span>
+      <span class="cr-glyph-l">[</span>
+      <span class="cr-glyph-r">]</span>
+    </div>
+    <div class="cursor-meta">
+      <span class="cursor-label" id="cursor-label">ID_SCAN</span>
+      <span class="cursor-coords" id="cursor-coords">X:0000 Y:0000</span>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
