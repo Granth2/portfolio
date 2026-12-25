@@ -33,7 +33,6 @@
   const heroMediaWrap = document.getElementById('hero-media-wrap');
   const heroSceneBox = document.getElementById('hero-scene-box');
   const heroPhoto = document.getElementById('hero-photo');
-  const heroSunBloom = document.getElementById('hero-sun-bloom');
   const heroSkyFlash = document.getElementById('hero-sky-flash');
   const heroVignette = document.getElementById('hero-vignette');
   const bagFocusReticle = document.getElementById('bag-focus-reticle');
@@ -125,8 +124,10 @@
   const sunEmbers = [];
   const sunBeams = [];
   const sunShockwaves = [];
-  let sunPoint = { x: vw * 0.87, y: vh * 0.35 };
-  let bagPoint = { x: vw * 0.34, y: vh * 0.44 };
+  // Live camera transform state so canvas FX lock 1:1 with the photo at all times
+  const cam = { tx: 0, ty: 0, zoom: 1 };
+  let sunPoint = { x: vw * 0.502, y: vh * 0.326 };
+  let bagPoint = { x: vw * 0.276, y: vh * 0.435 };
 
   // Bag Canvas Guitar Strings & Ripples
   const STRING_DEFS = [
@@ -360,24 +361,22 @@
   }
 
   // ==========================================================================
-  // RESPONSIVE IMAGE-BOX FRAMING (cover on wide screens, contain on narrow/portrait)
-  // Hotspots live inside .hero-scene-box in native % so they NEVER drift!
+  // RESPONSIVE IMAGE-BOX FRAMING
+  // Full-bleed cover everywhere landscape/tablet (no weird letterbox bars!);
+  // clean centered contain ONLY on tall portrait phones (< 0.72 ratio) so head+feet+sun all stay visible.
   // ==========================================================================
   function getSceneMetrics() {
     const aspect = vw / Math.max(1, vh);
-    const natAspect = HERO_NAT_W / HERO_NAT_H; // 1.596
-    // Use full-bleed cover on desktop/wide (18% 65% keeps entire figure on left, head + sneakers visible!)
-    // Switch cleanly to contain on tablets/narrow laptops/mobile so 100% of the pose stays visible!
-    const useCover = aspect >= 1.38;
+    const useCover = aspect >= 0.72;
     const scale = useCover
       ? Math.max(vw / HERO_NAT_W, vh / HERO_NAT_H)
       : Math.min(vw / HERO_NAT_W, vh / HERO_NAT_H);
 
-    // Slight gentle overscale in cover mode only for seamless parallax bleed
+    // Slight gentle horizontal bias keeps the entire figure on the left & sun breathing on the right
     const drawW = HERO_NAT_W * scale;
     const drawH = HERO_NAT_H * scale;
-    const posX = useCover ? 0.18 : 0.5;
-    const posY = useCover ? 0.65 : 0.48;
+    const posX = useCover ? (aspect < 1.15 ? 0.16 : 0.24) : 0.5;
+    const posY = useCover ? 0.58 : 0.48;
     const offX = (vw - drawW) * posX;
     const offY = (vh - drawH) * posY;
     return { useCover, scale, drawW, drawH, offX, offY };
@@ -557,101 +556,80 @@
 
     const t = now * 0.001;
     const pulse = 0.5 + 0.5 * Math.sin(t * (2.2 + sunCharge * 5.5));
-    const sx = sunPoint.x + parallax.x;
-    const sy = sunPoint.y + parallax.y;
+    // Project sun center through EXACT live camera transform so canvas glow NEVER drifts off the hands!
+    const sx = sunPoint.x * cam.zoom + cam.tx;
+    const sy = sunPoint.y * cam.zoom + cam.ty;
 
-    // Cursor proximity warmth across the entire sky & mountain horizon
+    // Cursor proximity tracking (keeps color grading crisp — NO milky wash!)
     const curDist = mouse.active ? Math.hypot(mouse.x - sx, mouse.y - sy) : 600;
-    const targetProx = Math.max(0, Math.min(1, 1 - curDist / (Math.min(vw, vh) * 0.62)));
+    const targetProx = Math.max(0, Math.min(1, 1 - curDist / (Math.min(vw, vh) * 0.55)));
     sunProximity += (targetProx - sunProximity) * 0.06;
 
-    if (heroSunBloom) {
-      const bloomOp = 0.48 + pulse * 0.14 + sunProximity * 0.28 + sunCharge * 0.26 + mistFlash * 0.3;
-      heroSunBloom.style.opacity = Math.min(1, bloomOp).toFixed(3);
-    }
     if (heroPhoto) {
-      const warmSepia = (sunProximity * 0.12 + sunCharge * 0.08 + mistFlash * 0.12).toFixed(3);
-      const zoomDim = Math.max(0, Math.min(1, (bagProgress - 0.35) / 0.35)) * 0.28;
-      const bright = Math.max(0.68, 1 + sunProximity * 0.05 + mistFlash * 0.09 - zoomDim).toFixed(3);
-      const darkBase = isDark ? 'grayscale(0.85) contrast(1.22) ' : '';
-      heroPhoto.style.filter = `${darkBase}sepia(${warmSepia}) saturate(${(1 + sunProximity * 0.16).toFixed(2)}) brightness(${bright})`;
+      const zoomDim = Math.max(0, Math.min(1, (bagProgress - 0.35) / 0.35)) * 0.3;
+      const darkBase = isDark ? 'grayscale(0.85) contrast(1.18) ' : '';
+      const bright = (1 - zoomDim + mistFlash * 0.06).toFixed(3);
+      heroPhoto.style.filter = zoomDim > 0.01 || isDark || mistFlash > 0.05
+        ? `${darkBase}brightness(${bright})`
+        : 'none';
     }
 
-    // 1. Far-sky twinkling pixel stars (slow ~4px parallax plane)
+    // 1. Subtle far-sky twinkling pixel stars in upper-right blue sky
     sCtx.save();
-    const farX = parallax.x * 0.38;
-    const farY = parallax.y * 0.38;
+    const farX = parallax.x * 0.35;
+    const farY = parallax.y * 0.35;
     for (let i = 0; i < skyStars.length; i++) {
       const st = skyStars[i];
-      const tw = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
-      sCtx.fillStyle = `rgba(255, 250, 232, ${(tw * (0.35 + (1 - sunProximity) * 0.28)).toFixed(3)})`;
+      const tw = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * st.speed + st.phase));
+      sCtx.fillStyle = `rgba(255, 250, 232, ${(tw * 0.32).toFixed(3)})`;
       sCtx.fillRect(Math.round(st.x + farX), Math.round(st.y + farY), st.size, st.size);
     }
 
-    // 2. Rolling pixel mist / low clouds between blue ridges and green pine trees
-    mistFlash *= 0.94;
-    const pineDx = pineShudder > 0.02 ? Math.sin(t * 58) * pineShudder * 5 : 0;
+    // 2. Subtle decay of blast flash & pine shudder (no blocky white mist rectangles!)
+    mistFlash *= 0.92;
+    const pineDx = pineShudder > 0.02 ? Math.sin(t * 58) * pineShudder * 4.5 : 0;
     pineShudder *= 0.9;
-    const mistX = parallax.x * 0.72 + pineDx * 0.45;
-    for (const band of mistBands) {
-      const by = band.yFrac * vh + parallax.y * 0.45;
-      const col = mistFlash > 0.08
-        ? `rgba(255, 210, 155, ${(band.alpha + mistFlash * 0.16).toFixed(3)})`
-        : `rgba(232, 240, 250, ${band.alpha.toFixed(3)})`;
-      sCtx.fillStyle = col;
-      for (const puff of band.puffs) {
-        if (!prefersReduced) {
-          puff.x += band.speed;
-          if (puff.x - puff.w > vw + 60) puff.x = -puff.w;
-        }
-        // Crisp stepped pixel-fog block silhouette
-        const px = Math.round(puff.x + mistX);
-        const py = Math.round(by + puff.dy);
-        sCtx.fillRect(px, py, Math.round(puff.w), Math.round(puff.h * 0.45));
-        sCtx.fillRect(px + 18, py - 8, Math.round(puff.w * 0.65), 10);
-      }
-    }
 
-    // 3. Occasional diagonal pixel wind streaks sweeping across grassy slope & treetops
-    if (!prefersReduced && now - lastWindTime > 2600 + Math.random() * 2400) {
+    // 3. Occasional crisp diagonal wind streaks sweeping lightly across slope
+    if (!prefersReduced && now - lastWindTime > 3800 + Math.random() * 2600) {
       lastWindTime = now;
       windStreaks.push({
         x: -120,
-        y: vh * (0.48 + Math.random() * 0.36),
-        len: 75 + Math.random() * 110,
-        vx: 9 + Math.random() * 7,
-        vy: 1.8 + Math.random() * 1.4,
-        alpha: 0.22 + Math.random() * 0.16,
+        y: vh * (0.54 + Math.random() * 0.3),
+        len: 55 + Math.random() * 75,
+        vx: 9 + Math.random() * 6,
+        vy: 1.5 + Math.random() * 1.1,
+        alpha: 0.14 + Math.random() * 0.1,
       });
     }
     for (let i = windStreaks.length - 1; i >= 0; i--) {
       const w = windStreaks[i];
       w.x += w.vx;
       w.y += w.vy;
-      w.alpha *= 0.986;
+      w.alpha *= 0.985;
       if (w.x > vw + 160 || w.alpha < 0.02) { windStreaks.splice(i, 1); continue; }
       sCtx.strokeStyle = `rgba(243, 246, 255, ${w.alpha.toFixed(3)})`;
-      sCtx.lineWidth = 1.5;
+      sCtx.lineWidth = 1;
       sCtx.beginPath();
       sCtx.moveTo(Math.round(w.x), Math.round(w.y));
-      sCtx.lineTo(Math.round(w.x + w.len), Math.round(w.y + w.len * 0.16));
+      sCtx.lineTo(Math.round(w.x + w.len), Math.round(w.y + w.len * 0.14));
       sCtx.stroke();
     }
 
-    // 4. Floating foreground dust / pollen specks pushed gently by cursor velocity
+    // 4. Tiny sparse floating dust / embers pushed gently by cursor velocity
     for (let i = 0; i < dustParticles.length; i++) {
       const p = dustParticles[i];
       if (!prefersReduced) {
-        p.x += p.vx + (pineDx * 0.18 * p.depth);
+        p.x += p.vx + (pineDx * 0.14 * p.depth);
         p.y += p.vy;
         if (mouse.active && !isTouch) {
           const dx = p.x - mouse.x;
           const dy = p.y - mouse.y;
           const d = Math.hypot(dx, dy);
-          if (d < 95 && d > 1) {
-            const push = (1 - d / 95) * p.depth * 1.6;
-            p.x += (dx / d) * push + mouse.vx * 0.06 * p.depth;
-            p.y += (dy / d) * push + mouse.vy * 0.06 * p.depth;
+          if (d < 85 && d > 1) {
+            const push = (1 - d / 85) * p.depth * 1.4;
+            p.x += (dx / d) * push + mouse.vx * 0.05 * p.depth;
+            p.y += (dy / d) * push + mouse.vy * 0.05 * p.depth;
           }
         }
         if (p.x > vw + 12) p.x = -12;
@@ -660,21 +638,20 @@
         if (p.y < -12) p.y = vh + 12;
       }
       sCtx.fillStyle = p.warm
-        ? `rgba(255, 198, 128, ${p.alpha.toFixed(3)})`
-        : `rgba(240, 246, 255, ${(p.alpha * 0.85).toFixed(3)})`;
-      sCtx.fillRect(Math.round(p.x + parallax.x * (p.depth * 0.65)), Math.round(p.y + parallax.y * (p.depth * 0.65)), p.size, p.size);
+        ? `rgba(255, 165, 85, ${(p.alpha * 0.65).toFixed(3)})`
+        : `rgba(240, 246, 255, ${(p.alpha * 0.45).toFixed(3)})`;
+      sCtx.fillRect(Math.round(p.x + parallax.x * (p.depth * 0.5)), Math.round(p.y + parallax.y * (p.depth * 0.5)), p.size, p.size);
     }
 
     // 5. Fast cursor pixel-dither trail fading softly against sky
     for (let i = cursorTrail.length - 1; i >= 0; i--) {
       const tr = cursorTrail[i];
-      tr.life -= 0.048;
+      tr.life -= 0.055;
       if (tr.life <= 0) { cursorTrail.splice(i, 1); continue; }
-      const s = tr.size;
       sCtx.fillStyle = tr.warm
-        ? `rgba(255, 120, 42, ${(tr.life * 0.55).toFixed(3)})`
-        : `rgba(243, 242, 238, ${(tr.life * 0.45).toFixed(3)})`;
-      sCtx.fillRect(Math.round(tr.x), Math.round(tr.y), s, s);
+        ? `rgba(255, 100, 32, ${(tr.life * 0.45).toFixed(3)})`
+        : `rgba(243, 242, 238, ${(tr.life * 0.35).toFixed(3)})`;
+      sCtx.fillRect(Math.round(tr.x), Math.round(tr.y), tr.size, tr.size);
     }
 
     // 6. Clickable sky sonar/pixel rings with live altitude/wind readout
@@ -683,41 +660,31 @@
       sr.r += 2.8;
       sr.life -= 0.016;
       if (sr.life <= 0) { skySonarRings.splice(i, 1); continue; }
-      sCtx.strokeStyle = `rgba(243, 242, 238, ${(sr.life * 0.72).toFixed(3)})`;
+      sCtx.strokeStyle = `rgba(243, 242, 238, ${(sr.life * 0.68).toFixed(3)})`;
       sCtx.lineWidth = 1.2;
       sCtx.setLineDash([4, 5]);
       sCtx.beginPath();
       sCtx.arc(sr.x, sr.y, sr.r, 0, Math.PI * 2);
       sCtx.stroke();
       sCtx.setLineDash([]);
-      sCtx.fillStyle = `rgba(255, 212, 160, ${(sr.life * 0.92).toFixed(3)})`;
+      sCtx.fillStyle = `rgba(255, 212, 160, ${(sr.life * 0.9).toFixed(3)})`;
       sCtx.font = '600 8.5px "JetBrains Mono", monospace';
       sCtx.fillText(sr.label, Math.round(sr.x + 12), Math.round(sr.y - 8));
     }
-
-    // Subtle heat-haze scanline shimmer tight around the glowing sun
-    if (!prefersReduced) {
-      for (let h = -22; h <= 22; h += 6) {
-        const waveX = Math.sin(t * 7 + h * 0.35) * (4 + sunCharge * 5);
-        sCtx.fillStyle = `rgba(255, 210, 140, ${(0.08 + sunCharge * 0.1).toFixed(3)})`;
-        sCtx.fillRect(Math.round(sx - 34 + waveX), Math.round(sy + h), 68, 1.5);
-      }
-    }
     sCtx.restore();
 
-    // Soft radial lens-flare glow + heat ripple
-    const baseR = 46 + pulse * 14 + sunCharge * 38;
-    const grad = sCtx.createRadialGradient(sx, sy, 2, sx, sy, baseR * 1.9);
-    grad.addColorStop(0, `rgba(255, 240, 200, ${0.42 + sunCharge * 0.42})`);
-    grad.addColorStop(0.28, `rgba(255, 110, 20, ${0.3 + sunCharge * 0.34})`);
-    grad.addColorStop(0.62, `rgba(255, 59, 0, ${0.12 + sunCharge * 0.16})`);
+    // Tight, rich red-orange solar core aura (NO washed-out white blob!)
+    const baseR = 24 + pulse * 6 + sunCharge * 22;
+    const grad = sCtx.createRadialGradient(sx, sy, 1, sx, sy, baseR * 1.45);
+    grad.addColorStop(0, `rgba(255, 160, 48, ${(0.22 + sunCharge * 0.38).toFixed(3)})`);
+    grad.addColorStop(0.42, `rgba(255, 59, 0, ${(0.18 + sunCharge * 0.28).toFixed(3)})`);
     grad.addColorStop(1, 'rgba(255, 59, 0, 0)');
 
     sCtx.save();
     sCtx.globalCompositeOperation = 'screen';
     sCtx.fillStyle = grad;
     sCtx.beginPath();
-    sCtx.arc(sx, sy, baseR * 1.9, 0, Math.PI * 2);
+    sCtx.arc(sx, sy, baseR * 1.45, 0, Math.PI * 2);
     sCtx.fill();
 
     // Subtle concentric flare & targeting lock rings
@@ -969,16 +936,13 @@
       : '';
     hsBagPulse.style.animationDuration = `${(2.3 - digestCharge * 1.1).toFixed(2)}s`;
 
-    // Idle ultra-slow Ken Burns breathing zoom (12s cycle) + smooth mouse parallax
+    // Subtle parallax ONLY (no idle scale drift so edges stay crisp and sun stays pixel-locked!)
     const normX = vw > 0 && mouse.active ? (mouse.x / vw - 0.5) * 2 : 0;
     const normY = vh > 0 && mouse.active ? (mouse.y / vh - 0.5) * 2 : 0;
-    const targetPx = prefersReduced ? 0 : -normX * 10;
-    const targetPy = prefersReduced ? 0 : -normY * 6;
-    parallax.x += (targetPx - parallax.x) * 0.06;
-    parallax.y += (targetPy - parallax.y) * 0.06;
-
-    const breathTarget = prefersReduced ? 1 : 1 + 0.012 * (1 - Math.cos(performance.now() * 0.00052));
-    breathScale += (breathTarget - breathScale) * 0.08;
+    const targetPx = prefersReduced ? 0 : -normX * 8;
+    const targetPy = prefersReduced ? 0 : -normY * 4;
+    parallax.x += (targetPx - parallax.x) * 0.07;
+    parallax.y += (targetPy - parallax.y) * 0.07;
 
     // PHASE 2: 35% – 70% ("Zoom & Focus on Bag") — PAN + ZOOM so the grey backpack lands DEAD CENTER!
     const zoomRaw = Math.max(0, Math.min(1, (p - 0.35) / 0.35));
@@ -987,25 +951,27 @@
       : 1 - Math.pow(-2 * zoomRaw + 2, 2) / 2;
 
     const targetBagScale = vw < 760 ? 3.2 : 2.65;
-    const zoom = (1 - zoomEase) * breathScale + zoomEase * targetBagScale;
+    const zoom = 1 + zoomEase * (targetBagScale - 1);
     const pScaleFade = Math.max(0, 1 - zoomEase);
 
-    // Transform-origin is (0,0): exact formula puts bagPoint*(zoom) + translate == viewport center!
+    // Transform-origin is (0,0): bagPoint * zoom + (tx, ty) === exact viewport center!
     const focusTx = (vw * 0.5 - bagPoint.x * zoom) * zoomEase;
     const focusTy = (vh * 0.5 - bagPoint.y * zoom) * zoomEase;
-    const breathTx = vw * 0.5 * (1 - breathScale) * (1 - zoomEase);
-    const breathTy = vh * 0.5 * (1 - breathScale) * (1 - zoomEase);
-    const tx = focusTx + breathTx + sx + parallax.x * pScaleFade;
-    const ty = focusTy + breathTy + sy + parallax.y * pScaleFade;
+    const tx = focusTx + sx + parallax.x * pScaleFade;
+    const ty = focusTy + sy + parallax.y * pScaleFade;
+
+    // Save exact live camera state so sunCanvas locks 1:1 onto the sun orb!
+    cam.tx = tx;
+    cam.ty = ty;
+    cam.zoom = zoom;
 
     heroMediaWrap.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${zoom.toFixed(4)})`;
-    // Keep the centered bag crisp and sharp (no blur!)
     heroMediaWrap.style.filter = '';
 
-    // Dim outer pixel mountains smoothly while spotlighting the centered bag
-    const edgeDark = zoomEase * 0.44;
-    heroVignette.style.background =
-      `radial-gradient(circle at ${(bagPoint.x).toFixed(0)}px ${(bagPoint.y).toFixed(0)}px, transparent ${Math.max(14, 48 - zoomEase * 24)}%, rgba(8, 9, 12, ${(0.38 + edgeDark).toFixed(2)}) 100%)`;
+    // Crisp light vignette (never washes out the image)
+    heroVignette.style.background = zoomEase > 0.04
+      ? `radial-gradient(circle at ${bagPoint.x.toFixed(0)}px ${bagPoint.y.toFixed(0)}px, transparent ${Math.max(16, 52 - zoomEase * 24)}%, rgba(8, 10, 14, ${(zoomEase * 0.42).toFixed(2)}) 100%)`
+      : 'linear-gradient(180deg, rgba(8, 10, 14, 0.2) 0%, transparent 16%, transparent 82%, rgba(8, 10, 14, 0.34) 100%)';
 
     // Fade regular corner chrome/hotspots during zoom, then lock crisp centered Bag Focus Reticle (70–84%)!
     const chromeFade = p < 0.4 ? 1 : Math.max(0, 1 - (p - 0.4) / 0.22);

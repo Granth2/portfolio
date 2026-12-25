@@ -15,8 +15,8 @@
   --hud-light-text: #F3F2EE;
   --obj-blend: multiply;
   --obj-filter: contrast(1.18) brightness(1.04);
-  --grain-opacity: 0.055;
-  --scanline-color: rgba(17, 17, 17, 0.028);
+  --grain-opacity: 0.032;
+  --scanline-color: rgba(17, 17, 17, 0.02);
 
   --font-display: 'Syne', 'Space Grotesk', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -99,25 +99,6 @@ a {
    GLOBAL FILM GRAIN & SCANLINES
    ========================================================================== */
 
-.overlay-pixel-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 89;
-  pointer-events: none;
-  opacity: 0.09;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
-  background-size: 6px 6px;
-  mix-blend-mode: overlay;
-  animation: pixelShimmer 6.5s ease-in-out infinite;
-}
-
-@keyframes pixelShimmer {
-  0%, 100% { opacity: 0.06; }
-  50% { opacity: 0.13; }
-}
-
 .overlay-grain {
   position: fixed;
   inset: 0;
@@ -161,8 +142,7 @@ a {
   z-index: 10;
   overflow: hidden;
   user-select: none;
-  /* Rich matching alpine sky-to-slope backdrop visible behind contain framing on narrow/portrait screens */
-  background: linear-gradient(180deg, #4b8bd1 0%, #3d6fa8 42%, #1e2c2b 76%, #141a1c 100%);
+  background: linear-gradient(180deg, #5c9de0 0%, #4b82bf 38%, #222f2d 74%, #151b1c 100%);
 }
 
 .hero-stage.is-hidden {
@@ -203,9 +183,9 @@ a {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(190px, 26vw, 310px);
-  height: clamp(240px, 38vh, 390px);
-  transform: translate(-50%, -50%) scale(1.08);
+  width: clamp(180px, 23vw, 290px);
+  height: clamp(230px, 36vh, 360px);
+  transform: translate(-50%, -50%) scale(1.06);
   z-index: 22;
   opacity: 0;
   pointer-events: none;
@@ -213,9 +193,8 @@ a {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  border: 1.5px dashed rgba(255, 59, 0, 0.78);
-  border-radius: 14px;
-  box-shadow: 0 0 0 9999px rgba(8, 10, 14, 0.36);
+  border: 1.5px dashed rgba(255, 59, 0, 0.85);
+  border-radius: 12px;
   transition: opacity 0.28s ease, transform 0.35s var(--ease-tactile);
 }
 
@@ -260,44 +239,22 @@ a {
   color: #F3F2EE;
 }
 
-/* Warm dynamic radial light bloom sweeping across pixel sky & mountain ridges */
-.hero-sun-bloom {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: 0.56;
-  background:
-    radial-gradient(ellipse 68% 58% at 54% 33%, rgba(255, 130, 32, 0.38) 0%, rgba(255, 59, 0, 0.14) 38%, transparent 72%),
-    linear-gradient(105deg, transparent 22%, rgba(255, 165, 65, 0.12) 52%, rgba(255, 84, 24, 0.16) 72%, transparent 96%);
-  transition: opacity 0.25s ease;
-  will-change: opacity, background;
-}
-
-/* Brief full-sky amber-white flash when firing the Kamehameha blast */
+/* Subtle flash strictly localized on solar beam blast */
 .hero-sky-flash {
   position: absolute;
   inset: 0;
   z-index: 13;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(180deg, rgba(255, 224, 150, 0.72) 0%, rgba(255, 128, 42, 0.38) 54%, rgba(255, 59, 0, 0.14) 100%);
+  background: radial-gradient(ellipse 65% 55% at 50% 34%, rgba(255, 195, 120, 0.48) 0%, rgba(255, 59, 0, 0.16) 45%, transparent 80%);
   mix-blend-mode: screen;
 }
 .hero-sky-flash.is-firing {
-  animation: skyFlash 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: skyFlash 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes skyFlash {
-  0% { opacity: 0.85; }
-  22% { opacity: 0.38; }
+  0% { opacity: 0.75; }
   100% { opacity: 0; }
-}
-
-@media (max-aspect-ratio: 3/4) {
-  :root {
-    --hero-pos-x: 33%;
-    --hero-pos-y: 50%;
-  }
 }
 
 html[data-theme="dark"] .hero-photo {
@@ -308,9 +265,7 @@ html[data-theme="dark"] .hero-photo {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 42%, transparent 48%, rgba(8, 9, 12, 0.42) 100%),
-    linear-gradient(180deg, rgba(8, 9, 12, 0.28) 0%, transparent 18%, transparent 78%, rgba(8, 9, 12, 0.48) 100%);
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.2) 0%, transparent 16%, transparent 82%, rgba(8, 10, 14, 0.34) 100%);
 }
 
 #sun-canvas {
@@ -329,7 +284,7 @@ html[data-theme="dark"] .hero-photo {
   z-index: 14;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 86% 36%, rgba(255, 220, 150, 0.92) 0%, rgba(255, 59, 0, 0.42) 34%, transparent 72%);
+  background: radial-gradient(circle at 50% 33%, rgba(255, 195, 110, 0.55) 0%, rgba(255, 59, 0, 0.25) 26%, transparent 62%);
   mix-blend-mode: screen;
 }
 
