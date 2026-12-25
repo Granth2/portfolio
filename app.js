@@ -339,6 +339,12 @@
     nodes.droneGain.gain.linearRampToValueAtTime(shouldPlay ? 0.022 : 0.0001, now + 0.65);
   }
 
+  // Expose clean audio helper for Protect the Mac mini-game
+  window.__ggPortfolio = {
+    isSoundEnabled: () => soundEnabled,
+    toggleSound: () => setSoundState(!soundEnabled),
+  };
+
   function setSoundState(next) {
     soundEnabled = next;
     soundStates.forEach((s) => { s.textContent = soundEnabled ? 'ON' : 'OFF'; });
@@ -1477,7 +1483,14 @@
     }
     requestAnimationFrame(step);
   }
-  squashBtn.addEventListener('click', launchRally);
+  squashBtn.addEventListener('click', () => {
+    if (window.ProtectTheMac && typeof window.ProtectTheMac.open === 'function') {
+      if (soundEnabled) playTick(820, 0.04, 0.036);
+      window.ProtectTheMac.open();
+    } else {
+      launchRally();
+    }
+  });
 
   // ==========================================================================
   // POINTER & MAIN ANIMATION LOOP

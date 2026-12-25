@@ -1587,3 +1587,227 @@ body.in-bag .cr-cross, body.in-bag .cr-glyph-l, body.in-bag .cr-glyph-r { color:
   }
   * { transition-duration: 0.05ms !important; }
 }
+
+/* ==========================================================================
+   ARCADE MINI-GAME: "PROTECT THE MAC" (Full-Screen Monochrome Court)
+   ========================================================================== */
+
+body.in-game .custom-cursor {
+  display: none !important;
+}
+
+.game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #0D0D0D;
+  color: #F3F2EE;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 0.28s var(--ease-snap), transform 0.34s var(--ease-tactile), visibility 0.28s ease;
+  touch-action: none;
+  user-select: none;
+}
+
+.game-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: none;
+  touch-action: none;
+}
+
+.game-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(243, 242, 238, 0.025) 2px,
+    rgba(243, 242, 238, 0.025) 3px
+  );
+}
+
+.game-hud {
+  position: fixed;
+  top: clamp(14px, 2.2vh, 24px);
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono);
+}
+
+.game-hud-tl { left: clamp(14px, 2.4vw, 28px); flex-wrap: wrap; }
+.game-hud-tr { right: clamp(14px, 2.4vw, 28px); gap: 8px; }
+
+.gh-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1;
+}
+
+.gh-k {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(243, 242, 238, 0.54);
+}
+
+.gh-block strong {
+  font-size: clamp(14px, 1.8vw, 18px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.gh-accent { color: #FF3B00; }
+
+.game-wave-tag {
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  padding: 4px 7px;
+  border: 1px dashed rgba(243, 242, 238, 0.35);
+  color: rgba(243, 242, 238, 0.78);
+}
+
+.game-btn {
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  border: 1px solid rgba(243, 242, 238, 0.45);
+  background: rgba(13, 13, 13, 0.85);
+  color: #F3F2EE;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.game-btn:hover,
+.game-btn:focus-visible {
+  outline: none;
+  background: #FF3B00;
+  border-color: #FF3B00;
+  color: #F3F2EE;
+}
+
+.game-over-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 220;
+  width: min(88vw, 410px);
+  padding: 28px 24px;
+  background: rgba(13, 13, 13, 0.94);
+  border: 2px solid #FF3B00;
+  box-shadow: 8px 8px 0 rgba(255, 59, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s var(--ease-tactile), visibility 0.22s ease;
+}
+
+.game-over-panel.is-shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.go-kicker {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #FF3B00;
+}
+
+.go-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: #F3F2EE;
+}
+
+.go-stats {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: rgba(243, 242, 238, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.go-best-badge {
+  display: none;
+  padding: 3px 8px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  background: #FF3B00;
+  color: #F3F2EE;
+}
+
+.go-best-badge.is-shown {
+  display: inline-block;
+}
+
+.go-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.game-action {
+  padding: 9px 14px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  border: 1px solid #F3F2EE;
+  color: #F3F2EE;
+  background: transparent;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.game-action.primary {
+  background: #FF3B00;
+  border-color: #FF3B00;
+}
+
+.game-action:hover,
+.game-action:focus-visible {
+  outline: none;
+  background: #F3F2EE;
+  border-color: #F3F2EE;
+  color: #0D0D0D;
+}
+
+.go-hint {
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: rgba(243, 242, 238, 0.48);
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .game-wave-tag { display: none; }
+}
